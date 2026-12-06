@@ -52,4 +52,26 @@ public abstract class BoardElement {
     public void setSpeed(double speed) {
         this.speed = speed;
     }
+
+    public boolean isPositionInvalid(Position position, Board board) {
+        return position.getX() < 0 || position.getX() >= board.getWidth() ||
+                position.getY() < 0 || position.getY() >= board.getHeight();
+    }
+
+    public void move(double dt, Board board) {
+        MovementStrategy beaconMovementStrategy = this.getMovementStrategy();
+        if (beaconMovementStrategy == null)
+            throw new NullPointerException("No specific movement strategy for this tag.");
+
+        Position nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+
+        if (this.isPositionInvalid(nextPosition, board) && (this instanceof Beacon)) {
+            this.setSpeed(-this.getSpeed());
+            nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+        } else if (this.isPositionInvalid(nextPosition, board) && (this instanceof Satellite)) {
+            nextPosition = new Position(board.getWidth(), this.getPosition().getY());
+        }
+
+        this.setPosition(nextPosition);
+    }
 }

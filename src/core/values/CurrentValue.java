@@ -1,8 +1,9 @@
 package core.values;
 
 import core.common.Direction;
+import core.elements.MeasureValue;
 
-public class CurrentValue {
+public class CurrentValue implements MeasureValue {
     private Double speed;
     private Direction direction;
 
@@ -11,9 +12,19 @@ public class CurrentValue {
         this.direction = direction;
     }
 
-    public Double getSpeed() { return speed; }
-    public void setSpeed(Double speed) { this.speed = speed;}
+    public Double getSpeed() {
+        return speed;
+    }
 
-    public Direction getDirection() { return direction; }
-    public void setDirection(Direction direction) { this.direction = direction; }
+    public void setSpeed(Double speed) {
+        this.speed = speed;
+    }
+
+    public Direction getDirection() {
+        return direction;
+    }
+
+    public void setDirection(Direction direction) {
+        this.direction = direction;
+    }
 }

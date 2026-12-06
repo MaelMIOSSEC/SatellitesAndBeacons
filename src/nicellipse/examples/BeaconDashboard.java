@@ -22,6 +22,8 @@ import java.util.*;
 import java.util.List;
 
 public class BeaconDashboard {
+    private static final Double SATELLITE_SPEED = 1.5;
+
     private static final Color BACKGROUND = new Color(9, 20, 33);
     private static final Color PANEL = new Color(16, 34, 51);
     private static final Color BORDER = new Color(35, 57, 75);
@@ -40,7 +42,7 @@ public class BeaconDashboard {
     private final JFrame frame;
     private final Board board;
     private final List<Satellite> satellites;
-    private final Map<Beacon, List<Position>> trails = new IdentityHashMap<Beacon, List<Position>>();
+    private final Map<Object, List<Position>> trails = new IdentityHashMap<Object, List<Position>>();
     private final Map<Beacon, Color> beaconColors = new IdentityHashMap<Beacon, Color>();
     private final BeaconMap map;
     private final JPanel beaconRows;
@@ -311,7 +313,7 @@ public class BeaconDashboard {
         Position position = selectedBeacon.getPosition();
         selectedPosition.setText(String.format(java.util.Locale.FRANCE, "%.1f · %.1f",
                 position.getX(), position.getY()));
-        selectedCapacity.setText(selectedBeacon.getCapacity() + " unités");
+        selectedCapacity.setText(selectedBeacon.getCapacity() - selectedBeacon.getMeasures().size() + " unités");
         StringBuilder sensorNames = new StringBuilder();
         for (Sensor sensor : selectedBeacon.getSensors()) {
             if (sensorNames.length() > 0) {
@@ -327,16 +329,20 @@ public class BeaconDashboard {
         try {
             for (Beacon beacon : beacons) {
                 Random random = new Random();
-                if (random.nextInt(250) == 0) {
+                if (random.nextInt(300) == 0) {
                     beacon.setSpeed(-beacon.getSpeed());
                 }
                 beacon.move(step, board);
+                beacon.collectMeasures(step);
                 List<Position> trail = trails.get(beacon);
                 Position position = beacon.getPosition();
                 trail.add(new Position(position.getX(), position.getY()));
                 if (trail.size() > 90) {
                     trail.remove(0);
                 }
+            }
+            for (Satellite satellite : satellites) {
+                satellite.move(step, board);
             }
             elapsedSeconds += step;
             clockLabel.setText(formatTime(elapsedSeconds));
@@ -372,6 +378,8 @@ public class BeaconDashboard {
         timer.stop();
         running = false;
         beacons = createBeacons();
+        satellites.clear();
+        satellites.addAll(createSatellites());
         board.setBoardElements(new ArrayList<BoardElement>(beacons));
         elapsedSeconds = 0;
         selectedBeacon = beacons.get(0);
@@ -421,8 +429,8 @@ public class BeaconDashboard {
 
     private List<Satellite> createSatellites() {
         List<Satellite> result = new ArrayList<Satellite>();
-        result.add(new Satellite("SAT-01", new Position(24, 0), new StationaryMovement(), 0, true));
-        result.add(new Satellite("SAT-02", new Position(82, 0), new StationaryMovement(), 0, true));
+        result.add(new Satellite("SAT-01", new Position(24, 0), new HorizontalMovement(), -SATELLITE_SPEED, true));
+        result.add(new Satellite("SAT-02", new Position(82, 0), new HorizontalMovement(), -SATELLITE_SPEED, true));
         return result;
     }
 
@@ -524,7 +532,7 @@ public class BeaconDashboard {
 
             drawSky(g, left, right, top, surface);
             drawOcean(g, left, right, surface, bottom);
-            drawSatellites(g, left, right, top, surface);
+            drawSatellites(g, top, surface);
             drawBeacons(g);
             drawMapLabels(g, left, right, surface, bottom);
 
@@ -585,12 +593,24 @@ public class BeaconDashboard {
             g.fill(seabed);
         }
 
-        private void drawSatellites(Graphics2D g, int left, int right, int top, int surface) {
+        private void drawSatellites(Graphics2D g, int top, int surface) {
             for (int i = 0; i < satellites.size(); i++) {
                 Satellite satellite = satellites.get(i);
                 Position position = satellite.getPosition();
-                int x = left + (int) (position.getX() / board.getWidth() * (right - left));
+                int x = screenX(position.getX());
                 int y = top + 30 + i * Math.max(24, (surface - top - 55) / 2);
+                List<Position> trail = trails.get(satellite);
+                if (trail != null && trail.size() > 1) {
+                    for (int point = 1; point < trail.size(); point++) {
+                        float alpha = 0.08f + 0.60f * point / trail.size();
+                        g.setColor(new Color(110, 163, 183, (int) (255 * alpha)));
+                        g.setStroke(new BasicStroke(1.8f));
+                        Position previous = trail.get(point - 1);
+                        Position current = trail.get(point);
+                        g.draw(new Line2D.Double(screenX(previous.getX()), y,
+                                screenX(current.getX()), y));
+                    }
+                }
                 drawSatellite(g, x, y);
                 g.setFont(new Font("SansSerif", Font.BOLD, 9));
                 g.setColor(new Color(74, 106, 113));

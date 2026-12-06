@@ -60,23 +60,11 @@ public class Beacon extends BoardElement {
         this.sensors = sensors;
     }
 
-    public boolean isPositionInvalid(Position position, Board board) {
-        return position.getX() < 0 || position.getX() >= board.getWidth() ||
-                position.getY() < 0 || position.getY() >= board.getHeight();
-    }
+    public void collectMeasures(double dt) {
+        if (this.capacity <= this.getMeasures().size()) return;
 
-    public void move(double dt, Board board) {
-        MovementStrategy beaconMovementStrategy = this.getMovementStrategy();
-        if (beaconMovementStrategy == null)
-            throw new NullPointerException("No specific movement strategy for this tag.");
-
-        Position nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
-
-        if (this.isPositionInvalid(nextPosition, board)) {
-            this.setSpeed(-this.getSpeed());
-            nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+        for (Sensor sensor : sensors) {
+            this.measures.add(sensor.measure(this.getPosition(), dt));
         }
-
-        this.setPosition(nextPosition);
     }
 }
