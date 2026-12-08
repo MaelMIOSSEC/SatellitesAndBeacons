@@ -1,6 +1,7 @@
 package nicellipse.examples;
 
 import core.common.Position;
+import core.common.Direction;
 import core.elements.*;
 import core.exceptions.PositionInvalidException;
 import core.movements.*;
@@ -8,6 +9,8 @@ import core.sensors.OceanCurrentSensor;
 import core.sensors.SalinitySensor;
 import core.sensors.TemperatureSensor;
 import core.sensors.TurbiditySensor;
+import core.values.CurrentValue;
+import core.values.ScalarValue;
 
 import javax.swing.*;
 import javax.swing.Timer;
@@ -16,7 +19,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
-import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.*;
 import java.util.List;
@@ -51,6 +53,9 @@ public class BeaconDashboard {
     private final JLabel selectedPosition;
     private final JLabel selectedCapacity;
     private final JLabel selectedSensors;
+    private final JLabel selectedMeasureCount;
+    private final JLabel selectedMeasures;
+    private final JProgressBar measureProgress;
     private final JLabel clockLabel;
     private final JLabel statusLabel;
     private final JLabel speedLabel;
@@ -88,6 +93,9 @@ public class BeaconDashboard {
         selectedPosition = valueLabel("12.0 · 12.0");
         selectedCapacity = valueLabel("100 unités");
         selectedSensors = valueLabel("Température, Courant");
+        selectedMeasureCount = valueLabel("0 mesure");
+        selectedMeasures = valueLabel("Aucune mesure");
+        measureProgress = new JProgressBar(0, 100);
         JPanel sidePanel = createSidePanel();
 
         JPanel content = new JPanel(new BorderLayout(16, 0));
@@ -115,102 +123,125 @@ public class BeaconDashboard {
     }
 
     private JPanel createHeader() {
-        JPanel header = new JPanel(new BorderLayout(18, 12));
+        JPanel header = new JPanel(new BorderLayout(22, 0));
         header.setOpaque(false);
         JPanel titleBlock = new JPanel();
         titleBlock.setOpaque(false);
         titleBlock.setLayout(new BoxLayout(titleBlock, BoxLayout.Y_AXIS));
 
-        JLabel eyebrow = label("PELAGIA  /  RÉSEAU OCÉANIQUE", 11, new Color(113, 197, 199), true);
+        JLabel eyebrow = label("PELAGIA  /  RÉSEAU OCÉANIQUE", 10, new Color(113, 197, 199), true);
         JLabel title = label("Suivi des balises", 28, TEXT, true);
-        JLabel subtitle = label("Visualisez les trajectoires et les positions en temps réel.", 13, MUTED, false);
         titleBlock.add(eyebrow);
-        titleBlock.add(Box.createVerticalStrut(8));
-        titleBlock.add(title);
         titleBlock.add(Box.createVerticalStrut(5));
-        titleBlock.add(subtitle);
+        titleBlock.add(title);
 
-        JPanel status = new JPanel(new BorderLayout(9, 0));
+        JPanel status = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         status.setOpaque(false);
         status.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER, 1, true),
-                BorderFactory.createEmptyBorder(10, 14, 10, 14)));
-        JLabel dot = label("●", 12, TEAL, true);
-        JLabel online = label("LIAISON SATELLITE", 10, TEXT, true);
-        status.add(dot, BorderLayout.WEST);
-        status.add(online, BorderLayout.CENTER);
-        status.add(label("EN LIGNE", 9, TEAL, true), BorderLayout.SOUTH);
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        status.add(label("●", 11, TEAL, true));
+        status.add(label("Liaison satellite", 11, TEXT, true));
+        status.add(label("En ligne", 11, MUTED, false));
 
         header.add(titleBlock, BorderLayout.WEST);
+        header.add(createMetricStrip(), BorderLayout.CENTER);
         header.add(status, BorderLayout.EAST);
-        header.add(createMetricStrip(), BorderLayout.SOUTH);
         return header;
     }
 
     private JPanel createMetricStrip() {
-        JPanel strip = new JPanel(new BorderLayout(1, 0));
+        JPanel strip = new JPanel(new GridLayout(1, 3, 24, 0));
         strip.setOpaque(false);
-        strip.setBorder(BorderFactory.createEmptyBorder(18, 0, 0, 0));
-        strip.add(metric("05", "BALISES DÉPLOYÉES", GOLD), BorderLayout.WEST);
-        strip.add(metric("04", "EN MOUVEMENT", TEAL), BorderLayout.CENTER);
-        strip.add(metric("02", "SATELLITES ACTIFS", new Color(151, 184, 255)), BorderLayout.EAST);
+        int movingBeacons = 0;
+        for (Beacon beacon : beacons) {
+            if (!(beacon.getMovementStrategy() instanceof StationaryMovement)) {
+                movingBeacons++;
+            }
+        }
+        strip.add(metric(String.format("%02d", beacons.size()), "Balises déployées", GOLD));
+        strip.add(metric(String.format("%02d", movingBeacons), "En mouvement", TEAL));
+        strip.add(metric(String.format("%02d", satellites.size()), "Satellites actifs",
+                new Color(151, 184, 255)));
         return strip;
     }
 
     private JPanel metric(String value, String caption, Color color) {
-        JPanel metric = new JPanel(new BorderLayout(10, 0));
+        JPanel metric = new JPanel(new FlowLayout(FlowLayout.LEFT, 9, 0));
         metric.setOpaque(false);
-        metric.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER),
-                BorderFactory.createEmptyBorder(10, 0, 0, 0)));
-        metric.add(label(value, 18, color, true), BorderLayout.WEST);
-        metric.add(label(caption, 10, MUTED, true), BorderLayout.CENTER);
+        metric.add(label(value, 27, color, true));
+        metric.add(label(caption, 11, MUTED, false));
         return metric;
     }
 
     private JPanel createSidePanel() {
-        JPanel side = new JPanel();
-        side.setOpaque(false);
-        side.setPreferredSize(new Dimension(278, 0));
+        JPanel side = new CardPanel(PANEL, BORDER);
+        side.setPreferredSize(new Dimension(340, 0));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
 
-        JPanel listCard = new CardPanel(PANEL, BORDER);
-        listCard.setLayout(new BorderLayout(0, 10));
-        listCard.setBorder(BorderFactory.createEmptyBorder(17, 16, 15, 16));
-        listCard.add(label("BALISES", 11, MUTED, true), BorderLayout.NORTH);
-        listCard.add(beaconRows, BorderLayout.CENTER);
-        side.add(listCard);
-        side.add(Box.createVerticalStrut(14));
+        addSideItem(side, label("BALISES", 11, MUTED, true));
+        side.add(Box.createVerticalStrut(9));
+        beaconRows.setAlignmentX(Component.LEFT_ALIGNMENT);
+        beaconRows.setMaximumSize(new Dimension(Integer.MAX_VALUE, beacons.size() * 41
+                + Math.max(0, beacons.size() - 1) * 3));
+        side.add(beaconRows);
+        side.add(Box.createVerticalStrut(13));
 
-        JPanel detailCard = new CardPanel(PANEL, BORDER);
-        detailCard.setLayout(new BoxLayout(detailCard, BoxLayout.Y_AXIS));
-        detailCard.setBorder(BorderFactory.createEmptyBorder(17, 16, 17, 16));
-        detailCard.add(label("BALISE SÉLECTIONNÉE", 10, MUTED, true));
-        detailCard.add(Box.createVerticalStrut(10));
+        JPanel divider = new JPanel();
+        divider.setOpaque(false);
+        divider.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER));
+        divider.setAlignmentX(Component.LEFT_ALIGNMENT);
+        divider.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+        side.add(divider);
+        side.add(Box.createVerticalStrut(13));
+        addSideItem(side, label("BALISE SÉLECTIONNÉE", 10, MUTED, true));
+        side.add(Box.createVerticalStrut(9));
+
+        JPanel identity = new JPanel(new BorderLayout(10, 0));
+        identity.setOpaque(false);
         selectedName.setFont(new Font("SansSerif", Font.BOLD, 19));
-        detailCard.add(selectedName);
-        detailCard.add(Box.createVerticalStrut(4));
-        detailCard.add(selectedType);
-        detailCard.add(Box.createVerticalStrut(16));
-        detailCard.add(detailRow("POSITION  X · Y", selectedPosition));
-        detailCard.add(Box.createVerticalStrut(11));
-        detailCard.add(detailRow("CAPACITÉ", selectedCapacity));
-        detailCard.add(Box.createVerticalStrut(11));
-        detailCard.add(detailRow("CAPTEURS", selectedSensors));
-        detailCard.add(Box.createVerticalStrut(17));
-        detailCard.add(label("ÉTAT", 9, MUTED, true));
-        detailCard.add(Box.createVerticalStrut(6));
-        detailCard.add(label("●  Collecte des mesures", 12, TEAL, false));
-        side.add(detailCard);
-        side.add(Box.createVerticalGlue());
+        identity.add(selectedName, BorderLayout.WEST);
+        identity.add(selectedType, BorderLayout.CENTER);
+        addSideItem(side, identity);
+        side.add(Box.createVerticalStrut(15));
+        addSideItem(side, detailRow("Position X · Y", selectedPosition));
+        side.add(Box.createVerticalStrut(11));
+        addSideItem(side, detailRow("Données collectées", selectedMeasureCount));
+
+        measureProgress.setOpaque(true);
+        measureProgress.setForeground(GOLD);
+        measureProgress.setBackground(new Color(28, 45, 65));
+        measureProgress.setBorderPainted(false);
+        measureProgress.setPreferredSize(new Dimension(100, 6));
+        measureProgress.setMaximumSize(new Dimension(Integer.MAX_VALUE, 6));
+        measureProgress.setAlignmentX(Component.LEFT_ALIGNMENT);
+        side.add(Box.createVerticalStrut(7));
+        side.add(measureProgress);
+        side.add(Box.createVerticalStrut(11));
+        addSideItem(side, detailRow("Capacité restante", selectedCapacity));
+        side.add(Box.createVerticalStrut(11));
+        addSideItem(side, detailRow("Capteurs", selectedSensors));
+        side.add(Box.createVerticalStrut(8));
+        selectedMeasures.setAlignmentX(Component.LEFT_ALIGNMENT);
+        selectedMeasures.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        side.add(selectedMeasures);
         return side;
     }
 
+    private void addSideItem(JPanel panel, JComponent component) {
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        Dimension preferredSize = component.getPreferredSize();
+        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
+        panel.add(component);
+    }
+
     private JPanel detailRow(String caption, JLabel value) {
-        JPanel row = new JPanel(new BorderLayout(0, 5));
+        JPanel row = new JPanel(new BorderLayout(8, 0));
         row.setOpaque(false);
-        row.add(label(caption, 9, MUTED, true), BorderLayout.NORTH);
-        row.add(value, BorderLayout.CENTER);
+        row.add(label(caption, 11, MUTED, false), BorderLayout.WEST);
+        row.add(value, BorderLayout.EAST);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
     }
 
@@ -245,12 +276,11 @@ public class BeaconDashboard {
         speed.add(speedSlider, BorderLayout.CENTER);
         speed.add(speedLabel, BorderLayout.EAST);
 
-        JPanel info = new JPanel();
+        JPanel info = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         info.setOpaque(false);
-        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
-        clockLabel.setFont(new Font("Monospaced", Font.BOLD, 14));
+        clockLabel.setFont(new Font("Monospaced", Font.BOLD, 20));
         info.add(clockLabel);
-        info.add(Box.createVerticalStrut(3));
+        info.add(label("●", 10, TEAL, true));
         info.add(statusLabel);
 
         controls.add(buttons, BorderLayout.WEST);
@@ -274,16 +304,17 @@ public class BeaconDashboard {
             Beacon beacon = beacons.get(i);
             Color color = beaconColors.get(beacon);
             String movement = movementName(beacon.getMovementStrategy());
-            JButton row = new JButton("<html><div style='padding:3px 1px'><b>"
-                    + beacon.getLabel() + "</b><br><span style='color:#91a7b7'>"
-                    + movement + "</span></div></html>");
+            String colorHex = String.format("#%02x%02x%02x",
+                    color.getRed(), color.getGreen(), color.getBlue());
+            JButton row = new JButton("<html><div style='padding:4px 2px'><span style='color:"
+                    + colorHex + "'>●</span>&nbsp;&nbsp;<b>" + beacon.getLabel()
+                    + "</b>&nbsp;&nbsp;<span style='color:#91a7b7'>" + movement
+                    + "</span></div></html>");
             row.setHorizontalAlignment(SwingConstants.LEFT);
             row.setForeground(TEXT);
-            row.setFont(new Font("SansSerif", Font.PLAIN, 12));
-            row.setBackground(beacon == selectedBeacon ? new Color(30, 58, 72) : PANEL);
-            row.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 3, 0, 0, color),
-                    BorderFactory.createEmptyBorder(7, 10, 7, 6)));
+            row.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            row.setBackground(beacon == selectedBeacon ? new Color(25, 45, 69) : PANEL);
+            row.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 6));
             row.setFocusPainted(false);
             row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             row.addActionListener(event -> {
@@ -293,12 +324,13 @@ public class BeaconDashboard {
                 map.repaint();
             });
             row.setAlignmentX(JPanel.LEFT_ALIGNMENT);
-            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 57));
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 41));
             beaconRows.add(row);
             if (i < beacons.size() - 1) {
                 beaconRows.add(Box.createVerticalStrut(3));
             }
         }
+        beaconRows.setMaximumSize(new Dimension(Integer.MAX_VALUE, beaconRows.getPreferredSize().height));
         beaconRows.revalidate();
         beaconRows.repaint();
     }
@@ -313,15 +345,70 @@ public class BeaconDashboard {
         Position position = selectedBeacon.getPosition();
         selectedPosition.setText(String.format(java.util.Locale.FRANCE, "%.1f · %.1f",
                 position.getX(), position.getY()));
-        selectedCapacity.setText(selectedBeacon.getCapacity() - selectedBeacon.getMeasures().size() + " unités");
+        List<Measure> measures = selectedBeacon.getMeasures();
+        int remainingCapacity = selectedBeacon.getCapacity() - measures.size();
+        selectedCapacity.setText(remainingCapacity + (remainingCapacity == 1 ? " mesure" : " mesures"));
         StringBuilder sensorNames = new StringBuilder();
-        for (Sensor sensor : selectedBeacon.getSensors()) {
+        List<Sensor> sensors = selectedBeacon.getSensors();
+        for (Sensor sensor : sensors) {
             if (sensorNames.length() > 0) {
                 sensorNames.append(", ");
             }
             sensorNames.append(sensor.getLabel());
         }
         selectedSensors.setText(sensorNames.length() == 0 ? "Aucun" : sensorNames.toString());
+        selectedMeasureCount.setText(measures.size() + (measures.size() == 1 ? " mesure" : " mesures"));
+        measureProgress.setValue(Math.min(measures.size(), selectedBeacon.getCapacity()));
+
+        StringBuilder readings = new StringBuilder("<html>");
+        if (sensors.isEmpty() || measures.isEmpty()) {
+            readings.append("Aucune donnée disponible");
+        } else {
+            Measure[] latestBySensor = new Measure[sensors.size()];
+            for (int i = 0; i < measures.size(); i++) {
+                latestBySensor[i % sensors.size()] = measures.get(i);
+            }
+            boolean firstReading = true;
+            for (int i = 0; i < sensors.size(); i++) {
+                if (latestBySensor[i] != null) {
+                    if (!firstReading) {
+                        readings.append("<br>");
+                    }
+                    readings.append(sensors.get(i).getLabel()).append(" : ")
+                            .append(formatMeasureValue(latestBySensor[i].getValue()));
+                    firstReading = false;
+                }
+            }
+        }
+        selectedMeasures.setText(readings.append("</html>").toString());
+    }
+
+    private String formatMeasureValue(MeasureValue value) {
+        if (value instanceof ScalarValue) {
+            ScalarValue scalar = (ScalarValue) value;
+            return String.format(java.util.Locale.FRANCE, "%.1f %s", scalar.getValue(), scalar.getUnit());
+        }
+        if (value instanceof CurrentValue) {
+            CurrentValue current = (CurrentValue) value;
+            return String.format(java.util.Locale.FRANCE, "%.2f m/s · %s",
+                    current.getSpeed(), directionName(current.getDirection()));
+        }
+        return "Valeur indisponible";
+    }
+
+    private String directionName(Direction direction) {
+        switch (direction) {
+            case NORTH:
+                return "Nord";
+            case SOUTH:
+                return "Sud";
+            case EAST:
+                return "Est";
+            case WEST:
+                return "Ouest";
+            default:
+                return direction.name();
+        }
     }
 
     private void advanceSimulation() {
@@ -429,8 +516,26 @@ public class BeaconDashboard {
 
     private List<Satellite> createSatellites() {
         List<Satellite> result = new ArrayList<Satellite>();
-        result.add(new Satellite("SAT-01", new Position(24, 0), new HorizontalMovement(), -SATELLITE_SPEED, true));
-        result.add(new Satellite("SAT-02", new Position(82, 0), new HorizontalMovement(), -SATELLITE_SPEED, true));
+        Random random = new Random();
+        List<Integer> orbitLevels = new ArrayList<Integer>();
+        for (int i = 0; i < 4; i++) {
+            int orbitLevel;
+            boolean separated;
+            do {
+                orbitLevel = 5 + random.nextInt(51);
+                separated = true;
+                for (Integer existingLevel : orbitLevels) {
+                    if (Math.abs(orbitLevel - existingLevel) < 11) {
+                        separated = false;
+                        break;
+                    }
+                }
+            } while (!separated);
+            orbitLevels.add(orbitLevel);
+            double x = 12 + random.nextInt(97);
+            result.add(new Satellite(String.format("SAT-%02d", i + 1),
+                    new Position(x, orbitLevel), new HorizontalMovement(), -SATELLITE_SPEED, true));
+        }
         return result;
     }
 
@@ -456,6 +561,7 @@ public class BeaconDashboard {
         JLabel result = new JLabel(text);
         result.setFont(new Font("SansSerif", bold ? Font.BOLD : Font.PLAIN, size));
         result.setForeground(color);
+        result.setAlignmentX(Component.LEFT_ALIGNMENT);
         return result;
     }
 
@@ -476,6 +582,7 @@ public class BeaconDashboard {
     private class BeaconMap extends JPanel {
         private static final int HORIZONTAL_PADDING = 24;
         private static final int VERTICAL_PADDING = 22;
+        private static final double SKY_PROPORTION = 0.50;
 
         private BeaconMap() {
             setOpaque(false);
@@ -521,13 +628,13 @@ public class BeaconDashboard {
             int right = width - HORIZONTAL_PADDING;
             int top = VERTICAL_PADDING;
             int bottom = height - VERTICAL_PADDING;
-            int surface = top + (int) ((bottom - top) * 0.29);
+            int surface = surfaceY();
 
-            g.setPaint(new GradientPaint(0, top, new Color(225, 241, 239),
-                    0, surface, new Color(246, 250, 244)));
+            g.setPaint(new GradientPaint(0, top, new Color(14, 29, 49),
+                    0, surface, new Color(29, 50, 76)));
             g.fillRect(0, 0, width, surface + 1);
-            g.setPaint(new GradientPaint(0, surface, new Color(40, 165, 176),
-                    0, bottom, new Color(10, 40, 62)));
+            g.setPaint(new GradientPaint(0, surface, new Color(17, 91, 105),
+                    0, bottom, new Color(10, 45, 60)));
             g.fillRect(0, surface, width, height - surface);
 
             drawSky(g, left, right, top, surface);
@@ -544,53 +651,38 @@ public class BeaconDashboard {
         }
 
         private void drawSky(Graphics2D g, int left, int right, int top, int surface) {
-            g.setColor(new Color(32, 75, 96, 25));
+            g.setColor(new Color(130, 157, 181, 45));
             g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
-                    1, new float[]{5, 7}, 0));
-            g.draw(new Ellipse2D.Double(left + 15, top - 49, right - left - 30, surface + 82));
-            g.setColor(new Color(255, 255, 255, 135));
-            for (int i = 0; i < 16; i++) {
-                int x = left + 10 + (i * 73) % Math.max(1, right - left - 20);
-                int y = top + 8 + (i * 31) % Math.max(1, surface - top - 12);
-                g.fill(new Ellipse2D.Double(x, y, 2, 2));
+                    1, new float[]{2, 7}, 0));
+            for (Satellite satellite : satellites) {
+                int y = orbitY(top, surface, satellite);
+                g.draw(new Line2D.Double(left + 18, y, right - 16, y));
+                g.draw(new Line2D.Double(right - 21, y - 5, right - 16, y));
+                g.draw(new Line2D.Double(right - 21, y + 5, right - 16, y));
             }
-            g.setColor(new Color(97, 132, 140, 130));
             g.setFont(new Font("SansSerif", Font.BOLD, 9));
-            g.drawString("ORBITE", left + 2, top + 11);
+            g.setColor(new Color(130, 157, 181, 180));
+            g.drawString("ORBITE", left + 2, top + 13);
         }
 
         private void drawOcean(Graphics2D g, int left, int right, int surface, int bottom) {
-            g.setColor(new Color(224, 255, 248, 105));
-            g.setStroke(new BasicStroke(1.2f));
-            Path2D wave = new Path2D.Double();
-            wave.moveTo(0, surface);
-            for (int x = 0; x <= getWidth(); x += 12) {
-                wave.lineTo(x, surface + 2 * Math.sin(x * 0.035) + Math.sin(x * 0.011) * 2);
-            }
-            g.draw(wave);
+            g.setColor(new Color(220, 250, 244, 105));
+            g.setStroke(new BasicStroke(1.5f));
+            g.draw(new Line2D.Double(0, surface, getWidth(), surface));
 
             g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
-                    1, new float[]{3, 6}, 0));
-            g.setColor(new Color(204, 243, 244, 45));
+                    1, new float[]{3, 7}, 0));
+            g.setColor(new Color(220, 250, 244, 40));
             for (int i = 1; i < 5; i++) {
                 int y = surface + (bottom - surface) * i / 5;
                 g.draw(new Line2D.Double(left, y, right, y));
             }
-            for (int i = 0; i < 7; i++) {
-                int x = left + (right - left) * i / 6;
-                g.draw(new Line2D.Double(x, surface + 12, x, bottom));
+            g.setStroke(new BasicStroke(1));
+            g.setColor(new Color(220, 250, 244, 38));
+            for (int i = 1; i < 7; i++) {
+                int x = left + (right - left) * i / 7;
+                g.draw(new Line2D.Double(x, surface, x, bottom));
             }
-
-            g.setColor(new Color(7, 29, 47, 105));
-            Path2D seabed = new Path2D.Double();
-            seabed.moveTo(0, bottom);
-            seabed.lineTo(0, bottom - 14);
-            for (int x = 0; x <= getWidth(); x += 20) {
-                seabed.lineTo(x, bottom - 14 + 5 * Math.sin(x * 0.025));
-            }
-            seabed.lineTo(getWidth(), getHeight());
-            seabed.closePath();
-            g.fill(seabed);
         }
 
         private void drawSatellites(Graphics2D g, int top, int surface) {
@@ -598,7 +690,7 @@ public class BeaconDashboard {
                 Satellite satellite = satellites.get(i);
                 Position position = satellite.getPosition();
                 int x = screenX(position.getX());
-                int y = top + 30 + i * Math.max(24, (surface - top - 55) / 2);
+                int y = orbitY(top, surface, satellite);
                 List<Position> trail = trails.get(satellite);
                 if (trail != null && trail.size() > 1) {
                     for (int point = 1; point < trail.size(); point++) {
@@ -613,32 +705,22 @@ public class BeaconDashboard {
                 }
                 drawSatellite(g, x, y);
                 g.setFont(new Font("SansSerif", Font.BOLD, 9));
-                g.setColor(new Color(74, 106, 113));
-                g.drawString(satellite.getLabel(), x + 23, y + 3);
+                g.setColor(new Color(218, 228, 238));
+                int labelWidth = g.getFontMetrics().stringWidth(satellite.getLabel());
+                g.drawString(satellite.getLabel(), x - labelWidth / 2, y + 27);
             }
         }
 
         private void drawSatellite(Graphics2D g, int x, int y) {
             Graphics2D satellite = (Graphics2D) g.create();
             satellite.translate(x, y);
-            satellite.rotate(-Math.PI / 4);
-            satellite.setColor(new Color(53, 88, 111));
-            satellite.fillRoundRect(-26, -5, 16, 10, 3, 3);
-            satellite.fillRoundRect(10, -5, 16, 10, 3, 3);
-            satellite.setColor(new Color(110, 163, 183));
-            for (int i = -23; i < -12; i += 5) {
-                satellite.drawLine(i, -4, i, 4);
-            }
-            for (int i = 13; i < 24; i += 5) {
-                satellite.drawLine(i, -4, i, 4);
-            }
-            satellite.setColor(new Color(47, 83, 106));
-            satellite.fillRoundRect(-8, -8, 16, 16, 5, 5);
-            satellite.setColor(new Color(236, 177, 95));
-            satellite.fill(new Ellipse2D.Double(4, 5, 4, 4));
-            satellite.setColor(new Color(240, 249, 246, 220));
-            satellite.setStroke(new BasicStroke(1.2f));
-            satellite.drawRoundRect(-8, -8, 16, 16, 5, 5);
+            satellite.setColor(new Color(76, 115, 145));
+            satellite.fillRect(-20, -3, 13, 6);
+            satellite.fillRect(7, -3, 13, 6);
+            satellite.setColor(new Color(157, 180, 203));
+            satellite.fillRoundRect(-5, -4, 10, 8, 2, 2);
+            satellite.setColor(new Color(224, 232, 241));
+            satellite.fillRect(-1, -3, 2, 6);
             satellite.dispose();
         }
 
@@ -665,46 +747,29 @@ public class BeaconDashboard {
             Position position = beacon.getPosition();
             int x = screenX(position.getX());
             int y = screenY(position.getY());
-            int surface = VERTICAL_PADDING + (int) ((getHeight() - VERTICAL_PADDING * 2) * 0.29);
-
-            g.setColor(new Color(240, 255, 244, 80));
-            g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
-                    1, new float[]{3, 5}, 0));
-            g.draw(new Line2D.Double(x, surface + 5, x, y - 15));
-
-            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 42));
-            g.fill(new Ellipse2D.Double(x - 19, y - 19, 38, 38));
-            g.setColor(new Color(8, 35, 51, 230));
-            g.fill(new Ellipse2D.Double(x - 11, y - 11, 22, 22));
             g.setColor(color);
-            g.setStroke(new BasicStroke(2.2f));
-            g.draw(new Ellipse2D.Double(x - 10, y - 10, 20, 20));
-            g.fill(new Ellipse2D.Double(x - 3, y - 3, 6, 6));
-            g.setColor(new Color(245, 250, 245));
-            g.fill(new Ellipse2D.Double(x - 6, y - 1, 3, 3));
-            g.fill(new Ellipse2D.Double(x + 3, y - 1, 3, 3));
+            g.fill(new Ellipse2D.Double(x - 7, y - 7, 14, 14));
+            g.setColor(new Color(7, 34, 49));
+            g.setStroke(new BasicStroke(1.5f));
+            g.draw(new Ellipse2D.Double(x - 7, y - 7, 14, 14));
 
             if (beacon == selectedBeacon) {
-                g.setColor(new Color(255, 255, 255, 210));
-                g.setStroke(new BasicStroke(1.3f));
-                g.draw(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
+                g.setColor(color);
+                g.setStroke(new BasicStroke(1.2f));
+                g.draw(new Ellipse2D.Double(x - 14, y - 14, 28, 28));
             }
 
             String name = beacon.getLabel();
             int textWidth = g.getFontMetrics(new Font("SansSerif", Font.BOLD, 10)).stringWidth(name);
             g.setFont(new Font("SansSerif", Font.BOLD, 10));
-            g.setColor(new Color(8, 26, 40, 205));
-            g.fillRoundRect(x - textWidth / 2 - 7, y + 16, textWidth + 14, 20, 8, 8);
-            g.setColor(new Color(236, 244, 246));
-            g.drawString(name, x - textWidth / 2, y + 30);
+            g.setColor(beacon == selectedBeacon ? color : new Color(236, 244, 246));
+            g.drawString(name, x - textWidth / 2, y + 28);
         }
 
         private void drawMapLabels(Graphics2D g, int left, int right, int surface, int bottom) {
             g.setFont(new Font("SansSerif", Font.BOLD, 9));
             g.setColor(new Color(237, 255, 247, 185));
-            g.drawString("SURFACE", left + 2, surface + 17);
-            g.setColor(new Color(226, 246, 247, 150));
-            g.drawString("0 m", left + 2, surface + 33);
+            g.drawString("0 m", left + 2, surface + 14);
             for (int i = 1; i < 5; i++) {
                 int y = surface + (bottom - surface) * i / 5;
                 g.drawString((i * 20) + " m", left + 2, y - 5);
@@ -719,9 +784,19 @@ public class BeaconDashboard {
         }
 
         private int screenY(double y) {
-            int top = VERTICAL_PADDING + (int) ((getHeight() - VERTICAL_PADDING * 2) * 0.29) + 32;
+            int top = surfaceY() + 32;
             int bottom = getHeight() - VERTICAL_PADDING - 28;
             return top + (int) Math.round(y / board.getHeight() * (bottom - top));
+        }
+
+        private int orbitY(int top, int surface, Satellite satellite) {
+            int margin = 20;
+            double relativeY = satellite.getPosition().getY() / board.getHeight();
+            return top + margin + (int) Math.round(relativeY * (surface - top - margin * 2));
+        }
+
+        private int surfaceY() {
+            return VERTICAL_PADDING + (int) ((getHeight() - VERTICAL_PADDING * 2) * SKY_PROPORTION);
         }
     }
 
