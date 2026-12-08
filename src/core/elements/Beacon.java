@@ -97,7 +97,7 @@ public class Beacon extends BoardElement {
     }
 
     public boolean atSurface() {
-        return this.getPosition().getY() <= 0;
+        return this.getPosition().getY() <= -10;
     }
 
     @Override

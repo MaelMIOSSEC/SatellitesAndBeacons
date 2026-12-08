@@ -490,7 +490,7 @@ public class BeaconDashboard {
                 beacon.move(step, board);
                 double now = elapsedSeconds + step;
                 if (now - beacon.getLastMeasureTime() >= beacon.getMeasureInterval()) {
-                    beacon.collectMeasures(now);
+                    beacon.getState().update(beacon, step, board);
                     beacon.setLastMeasureTime(now);
                 }
                 List<Position> trail = trails.get(beacon);
