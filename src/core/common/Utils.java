@@ -2,5 +2,5 @@ package core.common;
 
 public class Utils {
 
-    public int SEA_LEVEL = 0;
+    public static int SEA_LEVEL = 0;
 }

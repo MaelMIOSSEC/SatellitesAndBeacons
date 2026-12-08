@@ -8,6 +8,8 @@ import core.states.CollectingState;
 import java.util.ArrayList;
 import java.util.List;
 
+import static core.common.Utils.SEA_LEVEL;
+
 public class Beacon extends BoardElement {
     private BeaconState state;
     private Integer capacity;
@@ -80,6 +82,7 @@ public class Beacon extends BoardElement {
 
     public void collectMeasures(double dt) {
         if (this.capacity <= this.getMeasures().size()) {
+            this.rememberMovement();
             this.state = new AscendingState();
         } else {
             for (Sensor sensor : sensors) {
@@ -97,7 +100,7 @@ public class Beacon extends BoardElement {
     }
 
     public boolean atSurface() {
-        return this.getPosition().getY() <= -10;
+        return this.getPosition().getY() <= SEA_LEVEL;
     }
 
     @Override

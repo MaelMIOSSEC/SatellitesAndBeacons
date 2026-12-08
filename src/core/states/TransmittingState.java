@@ -12,7 +12,7 @@ public class TransmittingState implements BeaconState {
         for (BoardElement boardElement : board.getBoardElements()) {
             if (boardElement instanceof Satellite sat) {
                 if (sat.getPosition().getX() == beacon.getPosition().getX()) {
-                    beacon.rememberMovement();
+                    beacon.restoreMovement();
                     beacon.setCapacity(0);
                     beacon.setMeasures(new ArrayList<Measure>());
                 }
