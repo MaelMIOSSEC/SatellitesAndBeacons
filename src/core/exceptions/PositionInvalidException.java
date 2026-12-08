@@ -1,13 +1,13 @@
 package core.exceptions;
 
 /**
- * Signale qu'une position est invalide pour l'opération demandée.
+ * Exception thrown when a position is invalid.
  */
 public class PositionInvalidException extends RuntimeException {
     /**
-     * Crée l'exception avec un message explicatif.
+     * Create a new PositionInvalidException with the specified detail message.
      *
-     * @param message détail de l'erreur
+     * @param message the detail message
      */
     public PositionInvalidException(String message) {
         super(message);

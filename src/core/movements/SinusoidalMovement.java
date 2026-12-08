@@ -26,7 +26,6 @@ public class SinusoidalMovement implements MovementStrategy {
     /**
      * Constructor for SinusoidalMovement.
      *
-     * @param speedX    the horizontal speed of the movement (units per second)
      * @param amplitude the amplitude of the sinusoidal movement (units)
      * @param frequency the frequency of the sinusoidal movement (oscillations per second)
      */
