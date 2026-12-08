@@ -19,8 +19,10 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Area;
+import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.io.Serial;
 import java.util.*;
@@ -859,8 +861,8 @@ public class BeaconDashboard {
             g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
                     1, new float[]{3, 7}, 0));
             g.setColor(new Color(220, 250, 244, 40));
-            for (int i = 1; i < 5; i++) {
-                int y = surface + (bottom - surface) * i / 5;
+            for (int i = 1; i <= 4; i++) {
+                int y = screenY(board.getHeight() * i / 4.0);
                 g.draw(new Line2D.Double(left, y, right, y));
             }
             g.setStroke(new BasicStroke(1));
@@ -932,32 +934,57 @@ public class BeaconDashboard {
             Position position = beacon.getPosition();
             int x = screenX(position.getX());
             int y = screenY(position.getY());
-            g.setColor(color);
-            g.fill(new Ellipse2D.Double(x - 7, y - 7, 14, 14));
-            g.setColor(new Color(7, 34, 49));
-            g.setStroke(new BasicStroke(1.5f));
-            g.draw(new Ellipse2D.Double(x - 7, y - 7, 14, 14));
-
             if (beacon == selectedBeacon) {
+                g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 38));
+                g.fill(new Ellipse2D.Double(x - 18, y - 18, 36, 36));
                 g.setColor(color);
-                g.setStroke(new BasicStroke(1.2f));
-                g.draw(new Ellipse2D.Double(x - 14, y - 14, 28, 28));
+                g.setStroke(new BasicStroke(1.5f));
+                g.draw(new Ellipse2D.Double(x - 13, y - 13, 26, 26));
             }
+
+            g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(new Color(7, 34, 49, 220));
+            g.draw(new Line2D.Double(x, y - 5, x, y - 15));
+            g.draw(new Line2D.Double(x - 5, y - 11, x + 5, y - 11));
+            g.setColor(color);
+            g.draw(new Line2D.Double(x, y - 5, x, y - 15));
+            g.draw(new Line2D.Double(x - 5, y - 11, x + 5, y - 11));
+            g.fill(new Ellipse2D.Double(x - 2, y - 19, 4, 4));
+
+            g.setColor(new Color(7, 34, 49, 230));
+            g.fillRoundRect(x - 9, y - 6, 18, 11, 5, 5);
+            g.setColor(color);
+            g.fillRoundRect(x - 7, y - 5, 14, 8, 4, 4);
+            g.setColor(new Color(255, 255, 255, 210));
+            g.fillRoundRect(x - 4, y - 4, 3, 3, 2, 2);
+
+            Path2D keel = new Path2D.Double();
+            keel.moveTo(x - 5, y + 3);
+            keel.lineTo(x + 5, y + 3);
+            keel.lineTo(x, y + 9);
+            keel.closePath();
+            g.setColor(new Color(7, 34, 49, 230));
+            g.fill(keel);
+
+            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 135));
+            g.setStroke(new BasicStroke(1.2f));
+            g.draw(new Arc2D.Double(x - 13, y + 1, 26, 10, 205, 130, Arc2D.OPEN));
 
             String name = beacon.getLabel();
             int textWidth = g.getFontMetrics(new Font("SansSerif", Font.BOLD, 10)).stringWidth(name);
             g.setFont(new Font("SansSerif", Font.BOLD, 10));
             g.setColor(beacon == selectedBeacon ? color : new Color(236, 244, 246));
-            g.drawString(name, x - textWidth / 2, y + 28);
+            g.drawString(name, x - textWidth / 2, y + 25);
         }
 
         private void drawMapLabels(Graphics2D g, int left, int right, int surface, int bottom) {
             g.setFont(new Font("SansSerif", Font.BOLD, 9));
             g.setColor(new Color(237, 255, 247, 185));
-            g.drawString("0 m", left + 2, surface + 14);
-            for (int i = 1; i < 5; i++) {
-                int y = surface + (bottom - surface) * i / 5;
-                g.drawString((i * 20) + " m", left + 2, y - 5);
+            g.drawString("0 m", left + 2, surface - 5);
+            for (int i = 1; i <= 4; i++) {
+                double depth = board.getHeight() * i / 4.0;
+                int y = screenY(depth);
+                g.drawString(String.format(java.util.Locale.FRANCE, "%.0f m", depth), left + 2, y - 5);
             }
             g.setColor(new Color(228, 244, 240, 170));
             g.drawString("ZONE OCÉANIQUE", right - 112, surface + 20);
@@ -969,7 +996,7 @@ public class BeaconDashboard {
         }
 
         private int screenY(double y) {
-            int top = surfaceY() + 32;
+            int top = surfaceY();
             int bottom = getHeight() - VERTICAL_PADDING - 28;
             return top + (int) Math.round(y / board.getHeight() * (bottom - top));
         }
