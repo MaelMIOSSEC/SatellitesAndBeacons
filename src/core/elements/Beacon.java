@@ -11,6 +11,8 @@ import java.util.List;
 public class Beacon extends BoardElement {
     private BeaconState state;
     private Integer capacity;
+    private final Double measureInterval;
+    private Double lastMeasureTime;
     private List<Measure> measures;
     private List<Sensor> sensors;
     private MovementStrategy collectMovement;
@@ -26,6 +28,8 @@ public class Beacon extends BoardElement {
 
         this.state = new CollectingState();
         this.capacity = 100;
+        this.measureInterval = 1.0;
+        this.lastMeasureTime = 0.0;
         this.measures = new ArrayList<Measure>();
         this.sensors = sensors;
     }
@@ -44,6 +48,18 @@ public class Beacon extends BoardElement {
 
     public void setCapacity(Integer capacity) {
         this.capacity = capacity;
+    }
+
+    public Double getMeasureInterval() {
+        return measureInterval;
+    }
+
+    public Double getLastMeasureTime() {
+        return lastMeasureTime;
+    }
+
+    public void setLastMeasureTime(Double lastMeasureTime) {
+        this.lastMeasureTime = lastMeasureTime;
     }
 
     public List<Measure> getMeasures() {
@@ -82,5 +98,21 @@ public class Beacon extends BoardElement {
 
     public boolean atSurface() {
         return this.getPosition().getY() <= 0;
+    }
+
+    @Override
+    public void move(double dt, Board board) {
+        MovementStrategy beaconMovementStrategy = this.getMovementStrategy();
+        if (beaconMovementStrategy == null)
+            throw new NullPointerException("No specific movement strategy for this tag.");
+
+        Position nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+
+        if (this.isPositionInvalid(nextPosition, board)) {
+            this.setSpeed(-this.getSpeed());
+            nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+        }
+
+        this.setPosition(nextPosition);
     }
 }
