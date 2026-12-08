@@ -2,6 +2,7 @@ package core.elements;
 
 import core.common.Position;
 import core.movements.MovementStrategy;
+import core.states.AscendingState;
 import core.states.CollectingState;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ public class Beacon extends BoardElement {
     private Integer capacity;
     private List<Measure> measures;
     private List<Sensor> sensors;
+    private MovementStrategy collectMovement;
 
     public Beacon(
             String label,
@@ -61,10 +63,24 @@ public class Beacon extends BoardElement {
     }
 
     public void collectMeasures(double dt) {
-        if (this.capacity <= this.getMeasures().size()) return;
-
-        for (Sensor sensor : sensors) {
-            this.measures.add(sensor.measure(this.getPosition(), dt));
+        if (this.capacity <= this.getMeasures().size()) {
+            this.state = new AscendingState();
+        } else {
+            for (Sensor sensor : sensors) {
+                this.measures.add(sensor.measure(this.getPosition(), dt));
+            }
         }
+    }
+
+    public void rememberMovement() {
+        collectMovement = getMovementStrategy();
+    }
+
+    public void restoreMovement() {
+        setMovementStrategy(collectMovement);
+    }
+
+    public boolean atSurface() {
+        return this.getPosition().getY() <= 0;
     }
 }
