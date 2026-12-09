@@ -1,7 +1,7 @@
-package core.Events;
+package core.events;
 
-import core.Interfaces.SatellitesAndBeaconsListener;
 import core.eventHandler.AbstractEvent;
+import core.interfaces.SatellitesAndBeaconsListener;
 
 import java.io.Serial;
 

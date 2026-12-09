@@ -1,0 +1,23 @@
+package core.states;
+
+import core.common.Position;
+import core.elements.Beacon;
+import core.elements.BeaconState;
+import core.elements.Board;
+
+public class TopDownState implements BeaconState {
+    private static final double DESCENT_SPEED = 2.0;
+
+    @Override
+    public void update(Beacon beacon, double timeStep, Board board, double nextElapsed) {
+        Position current = beacon.getPosition();
+        double targetY = beacon.getLastPosition().getY();
+        double nextY = Math.min(targetY, current.getY() + DESCENT_SPEED * timeStep);
+        beacon.setPosition(new Position(current.getX(), nextY));
+
+        if (nextY >= targetY) {
+            beacon.restoreMovement();
+            beacon.setState(new CollectingState());
+        }
+    }
+}

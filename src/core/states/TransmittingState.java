@@ -7,15 +7,20 @@ import java.util.ArrayList;
 public class TransmittingState implements BeaconState {
 
     @Override
-    public void update(Beacon beacon, double timeStep, Board board) {
-        // No specific behavior for TransmittingState in this implementation
+    public void update(Beacon beacon, double timeStep, Board board, double nextElapsed) {
         for (BoardElement boardElement : board.getBoardElements()) {
-            if (boardElement instanceof Satellite sat) {
-                if (sat.getPosition().getX() == beacon.getPosition().getX()) {
-                    beacon.restoreMovement();
-                    beacon.setCapacity(0);
-                    beacon.setMeasures(new ArrayList<Measure>());
-                }
+            if (!(boardElement instanceof Satellite sat)) continue;
+            if (Boolean.FALSE.equals(sat.getAvailable())) continue;
+
+            double satX = sat.getPosition().getX();
+            double beaconX = beacon.getPosition().getX();
+            if (Math.abs(satX - beaconX) <= sat.getCommunicationRange()) {
+                sat.setMeasures(beacon.getMeasures());
+
+                beacon.setMeasures(new ArrayList<>());
+                beacon.setState(new TopDownState());
+
+                break;
             }
         }
     }

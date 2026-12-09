@@ -5,6 +5,7 @@ import core.movements.MovementStrategy;
 
 public class Satellite extends BoardElement {
     private Boolean isAvailable;
+    private final double communicationRange = 6.0;
 
     public Satellite(
             String label,
@@ -24,6 +25,10 @@ public class Satellite extends BoardElement {
 
     public void setAvailable(Boolean available) {
         isAvailable = available;
+    }
+
+    public double getCommunicationRange() {
+        return communicationRange;
     }
 
     @Override

@@ -7,6 +7,7 @@ import core.elements.BoardElement;
 import core.elements.Satellite;
 import core.exceptions.PositionInvalidException;
 import core.movements.StationaryMovement;
+import core.states.CollectingState;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -59,15 +60,12 @@ public class SimulationEngine {
         try {
             double nextElapsed = elapsedSeconds + dt;
             for (Beacon beacon : beacons) {
-                if (beacon.getMeasures().size() < 100 && random.nextInt(RANDOM_DIRECTION_FLIP_BOUND) == 0) {
+                if (beacon.getState() instanceof CollectingState && random.nextInt(RANDOM_DIRECTION_FLIP_BOUND) == 0) {
                     beacon.setSpeed(-beacon.getSpeed());
                 }
 
-                beacon.move(dt, board);
-                if (nextElapsed - beacon.getLastMeasureTime() >= beacon.getMeasureInterval()) {
-                    beacon.getState().update(beacon, dt, board);
-                    beacon.setLastMeasureTime(nextElapsed);
-                }
+                beacon.getState().update(beacon, dt, board, nextElapsed);
+
                 recordTrailPoint(beacon);
             }
             for (Satellite satellite : satellites) {

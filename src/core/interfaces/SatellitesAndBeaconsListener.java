@@ -1,4 +1,4 @@
-package core.Interfaces;
+package core.interfaces;
 
 import core.eventHandler.AbstractEvent;
 

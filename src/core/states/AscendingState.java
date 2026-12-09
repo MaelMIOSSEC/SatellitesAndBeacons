@@ -1,19 +1,23 @@
 package core.states;
 
+import core.common.Position;
 import core.elements.Beacon;
 import core.elements.BeaconState;
 import core.elements.Board;
-import core.movements.StationaryMovement;
-import core.movements.VerticalMovement;
+
+import static core.common.Utils.SEA_LEVEL;
 
 public class AscendingState implements BeaconState {
+    private static final double ASCENT_SPEED = 2.0;
+
     @Override
-    public void update(Beacon beacon, double timeStep, Board board) {
+    public void update(Beacon beacon, double timeStep, Board board, double nextElapsed) {
+        Position current = beacon.getPosition();
+        double nextY = Math.max(SEA_LEVEL, current.getY() - ASCENT_SPEED * timeStep);
+        beacon.setPosition(new Position(current.getX(), nextY));
+
         if (beacon.atSurface()) {
-            beacon.setMovementStrategy(new StationaryMovement());
             beacon.setState(new TransmittingState());
-        } else {
-            beacon.setMovementStrategy(new VerticalMovement());
         }
     }
 }

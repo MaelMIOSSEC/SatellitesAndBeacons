@@ -8,5 +8,5 @@ public interface BeaconState {
      * @param beacon the beacon to update
      * @param dt     the time delta since the last update
      */
-    void update(Beacon beacon, double dt, Board board);
+    void update(Beacon beacon, double dt, Board board, double nextElapsed);
 }

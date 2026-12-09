@@ -10,6 +10,7 @@ import core.movements.SinusoidalMovement;
 import core.movements.VerticalMovement;
 import core.states.AscendingState;
 import core.states.CollectingState;
+import core.states.TopDownState;
 import core.states.TransmittingState;
 import core.values.CurrentValue;
 import core.values.ScalarValue;
@@ -89,6 +90,9 @@ public final class SimulationFormatter {
         }
         if (state instanceof TransmittingState) {
             return "Transmission satellite";
+        }
+        if (state instanceof TopDownState) {
+            return "Redescente en profondeur";
         }
         return "Inactif";
     }
