@@ -3,45 +3,44 @@ package simulation.ui;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Font;
 
 /**
- * Centralized color palette, typography, and Swing widget styling helpers for the dashboard.
+ * Centralized light color palette and simple Swing styling helpers for the simulation UI.
  */
 public final class SimulationTheme {
     /** Main window background color. */
-    public static final Color BACKGROUND = new Color(9, 20, 33);
-    /** Elevated card and panel surface color. */
-    public static final Color PANEL = new Color(16, 34, 51);
-    /** Subtle panel and divider border color. */
-    public static final Color BORDER = new Color(35, 57, 75);
-    /** Primary high-contrast foreground text color. */
-    public static final Color TEXT = new Color(237, 245, 249);
-    /** Secondary muted text color for captions and metadata. */
-    public static final Color MUTED = new Color(145, 167, 183);
-    /** Primary teal accent color for active states and primary actions. */
-    public static final Color TEAL = new Color(88, 225, 209);
-    /** Warm gold accent color for highlights and progress indicators. */
-    public static final Color GOLD = new Color(255, 197, 108);
-    /** Accent color representing satellite metrics and icons. */
-    public static final Color SATELLITE_ACCENT = new Color(151, 184, 255);
-    /** Background color for secondary action buttons and table headers. */
-    public static final Color SECONDARY_BUTTON_BG = new Color(27, 47, 65);
-    /** Background color for the currently selected beacon row. */
-    public static final Color ROW_SELECTED_BG = new Color(25, 45, 69);
-    /** Background track color for memory capacity progress bars. */
-    public static final Color PROGRESS_TRACK_BG = new Color(28, 45, 65);
+    public static final Color BACKGROUND = new Color(244, 246, 249);
+    /** Panel background color. */
+    public static final Color SURFACE = Color.WHITE;
+    /** Subtle border color for panels and dividers. */
+    public static final Color BORDER = new Color(212, 220, 229);
+    /** Primary text color. */
+    public static final Color TEXT = new Color(30, 41, 59);
+    /** Secondary muted text color for captions and labels. */
+    public static final Color MUTED = new Color(100, 116, 139);
+    /** Primary blue accent color for buttons and active highlights. */
+    public static final Color ACCENT = new Color(37, 99, 235);
+    /** Highlight color used for active beacon-to-satellite data transfer links. */
+    public static final Color TRANSMIT = new Color(245, 158, 11);
+    /** Background highlight for the selected beacon row. */
+    public static final Color ROW_SELECTED_BG = new Color(235, 243, 255);
+    /** Sky background color on the 2D simulation canvas. */
+    public static final Color SKY = new Color(238, 244, 250);
+    /** Ocean background color on the 2D simulation canvas. */
+    public static final Color OCEAN = new Color(43, 108, 176);
 
-    /** Palette cycled through when assigning distinct accent colors to beacons. */
+    /** Palette cycled through when assigning distinct colors to beacons. */
     public static final Color[] BEACON_COLORS = {
-            new Color(255, 190, 105),
-            new Color(103, 224, 211),
-            new Color(140, 180, 255),
-            new Color(225, 151, 255),
-            new Color(255, 133, 151)
+            new Color(250, 204, 21),
+            new Color(52, 211, 153),
+            new Color(251, 146, 60),
+            new Color(244, 114, 182),
+            new Color(192, 132, 252)
     };
 
     private SimulationTheme() {
@@ -51,28 +50,32 @@ public final class SimulationTheme {
      * Returns the palette color assigned to a beacon index, wrapping around {@link #BEACON_COLORS}.
      *
      * @param index zero-based beacon index
-     * @return corresponding beacon accent color
+     * @return corresponding beacon color
      */
     public static Color beaconColorForIndex(int index) {
         return BEACON_COLORS[Math.floorMod(index, BEACON_COLORS.length)];
     }
 
     /**
-     * Converts a {@link Color} into a lowercase hexadecimal CSS string (e.g. {@code "#58e1d1"}).
+     * Applies a clean white card style with a subtle border and padding to a panel.
      *
-     * @param color color to format
-     * @return hexadecimal RGB string
+     * @param panel   panel to style
+     * @param padding inner padding in pixels
      */
-    public static String toHex(Color color) {
-        return String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
+    public static void stylePanel(JPanel panel, int padding) {
+        panel.setBackground(SURFACE);
+        panel.setOpaque(true);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                BorderFactory.createEmptyBorder(padding, padding, padding, padding)));
     }
 
     /**
-     * Creates a left-aligned {@link JLabel} styled with the dashboard font and color palette.
+     * Creates a left-aligned {@link JLabel} styled with the dashboard font and color.
      *
      * @param text  label text
      * @param size  font size in points
-     * @param color text foreground color
+     * @param color foreground color
      * @param bold  {@code true} for bold text, {@code false} for plain text
      * @return configured label instance
      */
@@ -95,17 +98,19 @@ public final class SimulationTheme {
     }
 
     /**
-     * Applies consistent primary or secondary dashboard styling to a {@link JButton}.
+     * Applies consistent primary or secondary styling to a {@link JButton}.
      *
      * @param button  button to style
-     * @param primary {@code true} for high-emphasis teal style, {@code false} for secondary style
+     * @param primary {@code true} for primary blue accent style, {@code false} for secondary light style
      */
     public static void styleButton(JButton button, boolean primary) {
         button.setFont(new Font("SansSerif", Font.BOLD, 12));
-        button.setForeground(primary ? BACKGROUND : TEXT);
-        button.setBackground(primary ? TEAL : SECONDARY_BUTTON_BG);
+        button.setForeground(primary ? Color.WHITE : TEXT);
+        button.setBackground(primary ? ACCENT : BACKGROUND);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(9, 15, 9, 15));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(primary ? ACCENT : BORDER),
+                BorderFactory.createEmptyBorder(6, 12, 6, 12)));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 }

@@ -5,11 +5,11 @@ import core.elements.Measure;
 import core.elements.Sensor;
 import simulation.ui.SimulationFormatter;
 import simulation.ui.SimulationTheme;
-import simulation.ui.components.CardPanel;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -24,6 +24,9 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
@@ -31,9 +34,10 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Right-hand inspector panel listing all deployed beacons and showing details for the selected one.
+ * Side inspector panel listing deployed beacons and displaying essential details
+ * (state, position, memory usage, sensors, and latest readings) for the selected beacon.
  */
-public class BeaconInspectorPanel extends CardPanel {
+public class BeaconInspectorPanel extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -43,22 +47,20 @@ public class BeaconInspectorPanel extends CardPanel {
     private final JPanel beaconRows;
     /** Label displaying the selected beacon's identifier. */
     private final JLabel selectedName;
-    /** Label displaying the selected beacon's movement type. */
-    private final JLabel selectedType;
-    /** Label displaying the selected beacon's current activity state. */
+    /** Label displaying the selected beacon's movement strategy. */
+    private final JLabel selectedMovement;
+    /** Label displaying the selected beacon's current lifecycle state. */
     private final JLabel selectedState;
     /** Label displaying the selected beacon's current coordinates. */
     private final JLabel selectedPosition;
-    /** Label displaying remaining memory capacity. */
-    private final JLabel selectedCapacity;
+    /** Label displaying stored measures against memory capacity. */
+    private final JLabel selectedMemory;
     /** Label listing onboard sensor names. */
     private final JLabel selectedSensors;
-    /** Label displaying the number of stored measures. */
-    private final JLabel selectedMeasureCount;
     /** HTML label showing the latest reading per sensor. */
     private final JLabel selectedMeasures;
     /** Progress bar visualizing memory fill ratio. */
-    private final JProgressBar measureProgress;
+    private final JProgressBar memoryBar;
     /** Button opening the full measures table dialog. */
     private final JButton viewDataButton;
 
@@ -66,49 +68,46 @@ public class BeaconInspectorPanel extends CardPanel {
      * Creates the beacon inspector panel wired to selection and measures-dialog callbacks.
      *
      * @param onBeaconSelected  callback invoked when the user clicks a beacon row
-     * @param onViewAllMeasures callback invoked when the user clicks "Toutes les mesures"
+     * @param onViewAllMeasures callback invoked when the user clicks "Voir les mesures"
      */
     public BeaconInspectorPanel(Consumer<Beacon> onBeaconSelected, Runnable onViewAllMeasures) {
-        super(SimulationTheme.PANEL, SimulationTheme.BORDER);
         this.onBeaconSelected = Objects.requireNonNull(onBeaconSelected, "onBeaconSelected must not be null");
         Objects.requireNonNull(onViewAllMeasures, "onViewAllMeasures must not be null");
 
-        setPreferredSize(new Dimension(340, 0));
+        SimulationTheme.stylePanel(this, 14);
+        setPreferredSize(new Dimension(300, 0));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
 
         beaconRows = new JPanel();
         beaconRows.setOpaque(false);
         beaconRows.setLayout(new BoxLayout(beaconRows, BoxLayout.Y_AXIS));
 
-        selectedName = SimulationTheme.valueLabel("—");
-        selectedType = SimulationTheme.valueLabel("—");
+        selectedName = SimulationTheme.label("—", 16, SimulationTheme.TEXT, true);
+        selectedMovement = SimulationTheme.label("—", 11, SimulationTheme.MUTED, false);
         selectedState = SimulationTheme.valueLabel("—");
         selectedPosition = SimulationTheme.valueLabel("—");
-        selectedCapacity = SimulationTheme.valueLabel("—");
+        selectedMemory = SimulationTheme.valueLabel("0 / 0");
         selectedSensors = SimulationTheme.valueLabel("—");
-        selectedMeasureCount = SimulationTheme.valueLabel("0 mesure");
-        selectedMeasures = SimulationTheme.valueLabel("Aucune donnée disponible");
-        measureProgress = new JProgressBar(0, 100);
-        viewDataButton = new JButton("Toutes les mesures");
+        selectedMeasures = SimulationTheme.valueLabel("Aucune mesure");
+        memoryBar = new JProgressBar(0, 100);
+        viewDataButton = new JButton("Voir les mesures");
 
         buildLayout(onViewAllMeasures);
     }
 
     private void buildLayout(Runnable onViewAllMeasures) {
-        addSideItem(SimulationTheme.label("BALISES", 11, SimulationTheme.MUTED, true));
-        add(Box.createVerticalStrut(9));
+        addSectionItem(SimulationTheme.label("BALISES", 11, SimulationTheme.MUTED, true));
+        add(Box.createVerticalStrut(8));
 
         JScrollPane rowsScroll = new JScrollPane(beaconRows);
-        rowsScroll.setOpaque(false);
-        rowsScroll.getViewport().setOpaque(false);
         rowsScroll.setBorder(BorderFactory.createEmptyBorder());
+        rowsScroll.getViewport().setBackground(SimulationTheme.SURFACE);
         rowsScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         rowsScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rowsScroll.setPreferredSize(new Dimension(300, 225));
-        rowsScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 240));
+        rowsScroll.setPreferredSize(new Dimension(260, 190));
+        rowsScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
         add(rowsScroll);
-        add(Box.createVerticalStrut(13));
+        add(Box.createVerticalStrut(12));
 
         JPanel divider = new JPanel();
         divider.setOpaque(false);
@@ -116,49 +115,41 @@ public class BeaconInspectorPanel extends CardPanel {
         divider.setAlignmentX(Component.LEFT_ALIGNMENT);
         divider.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
         add(divider);
-        add(Box.createVerticalStrut(13));
-
-        addSideItem(SimulationTheme.label("BALISE SÉLECTIONNÉE", 10, SimulationTheme.MUTED, true));
-        add(Box.createVerticalStrut(9));
-
-        JPanel identity = new JPanel(new BorderLayout(10, 0));
-        identity.setOpaque(false);
-        selectedName.setFont(new Font("SansSerif", Font.BOLD, 19));
-        identity.add(selectedName, BorderLayout.WEST);
-        identity.add(selectedType, BorderLayout.CENTER);
-        addSideItem(identity);
-
         add(Box.createVerticalStrut(12));
-        addSideItem(detailRow("Activité", selectedState));
-        add(Box.createVerticalStrut(10));
-        addSideItem(detailRow("Position X · Y", selectedPosition));
-        add(Box.createVerticalStrut(10));
-        addSideItem(detailRow("Données collectées", selectedMeasureCount));
 
-        measureProgress.setOpaque(true);
-        measureProgress.setForeground(SimulationTheme.GOLD);
-        measureProgress.setBackground(SimulationTheme.PROGRESS_TRACK_BG);
-        measureProgress.setBorderPainted(false);
-        measureProgress.setPreferredSize(new Dimension(100, 6));
-        measureProgress.setMaximumSize(new Dimension(Integer.MAX_VALUE, 6));
-        measureProgress.setAlignmentX(Component.LEFT_ALIGNMENT);
-        add(Box.createVerticalStrut(7));
-        add(measureProgress);
+        addSectionItem(SimulationTheme.label("BALISE SÉLECTIONNÉE", 11, SimulationTheme.MUTED, true));
+        add(Box.createVerticalStrut(6));
+        addSectionItem(selectedName);
+        addSectionItem(selectedMovement);
+        add(Box.createVerticalStrut(10));
+
+        addSectionItem(detailRow("État", selectedState));
+        add(Box.createVerticalStrut(6));
+        addSectionItem(detailRow("Position", selectedPosition));
+        add(Box.createVerticalStrut(6));
+        addSectionItem(detailRow("Mémoire", selectedMemory));
+
+        memoryBar.setForeground(SimulationTheme.ACCENT);
+        memoryBar.setBackground(SimulationTheme.BACKGROUND);
+        memoryBar.setBorderPainted(false);
+        memoryBar.setPreferredSize(new Dimension(100, 6));
+        memoryBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 6));
+        memoryBar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(Box.createVerticalStrut(5));
+        add(memoryBar);
 
         add(Box.createVerticalStrut(10));
-        addSideItem(detailRow("Capacité restante", selectedCapacity));
-        add(Box.createVerticalStrut(10));
-        addSideItem(detailRow("Capteurs", selectedSensors));
+        addSectionItem(detailRow("Capteurs", selectedSensors));
         add(Box.createVerticalStrut(8));
 
         selectedMeasures.setAlignmentX(Component.LEFT_ALIGNMENT);
-        selectedMeasures.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        selectedMeasures.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         add(selectedMeasures);
         add(Box.createVerticalStrut(12));
 
         SimulationTheme.styleButton(viewDataButton, false);
         viewDataButton.addActionListener(event -> onViewAllMeasures.run());
-        addSideItem(viewDataButton);
+        addSectionItem(viewDataButton);
     }
 
     /**
@@ -166,7 +157,7 @@ public class BeaconInspectorPanel extends CardPanel {
      *
      * @param beacons        list of beacons to display
      * @param selectedBeacon currently selected beacon (highlighted), or {@code null}
-     * @param colorProvider  function resolving each beacon's display accent color
+     * @param colorProvider  function resolving each beacon's display color
      */
     public void refreshBeaconList(
             List<Beacon> beacons,
@@ -176,28 +167,27 @@ public class BeaconInspectorPanel extends CardPanel {
         beaconRows.removeAll();
         for (int i = 0; i < beacons.size(); i++) {
             Beacon beacon = beacons.get(i);
-            Color color = colorProvider.apply(beacon);
-            String movement = SimulationFormatter.movementName(beacon.getMovementStrategy());
-            String colorHex = SimulationTheme.toHex(color);
+            boolean selected = beacon == selectedBeacon;
+            String label = beacon.getLabel() + " — " + SimulationFormatter.movementName(beacon.getMovementStrategy());
 
-            JButton row = new JButton("<html><div style='padding:4px 2px'><span style='color:"
-                    + colorHex + "'>●</span>&nbsp;&nbsp;<b>" + beacon.getLabel()
-                    + "</b>&nbsp;&nbsp;<span style='color:#91a7b7'>" + movement
-                    + "</span></div></html>");
+            JButton row = new JButton(label, createColorDotIcon(colorProvider.apply(beacon)));
             row.setHorizontalAlignment(SwingConstants.LEFT);
+            row.setIconTextGap(8);
+            row.setFont(new Font("SansSerif", selected ? Font.BOLD : Font.PLAIN, 12));
             row.setForeground(SimulationTheme.TEXT);
-            row.setFont(new Font("SansSerif", Font.PLAIN, 11));
-            row.setBackground(beacon == selectedBeacon ? SimulationTheme.ROW_SELECTED_BG : SimulationTheme.PANEL);
-            row.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 6));
+            row.setBackground(selected ? SimulationTheme.ROW_SELECTED_BG : SimulationTheme.SURFACE);
+            row.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(selected ? SimulationTheme.ACCENT : SimulationTheme.BORDER),
+                    BorderFactory.createEmptyBorder(6, 8, 6, 8)));
             row.setFocusPainted(false);
             row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             row.addActionListener(event -> onBeaconSelected.accept(beacon));
             row.setAlignmentX(Component.LEFT_ALIGNMENT);
-            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 41));
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
 
             beaconRows.add(row);
             if (i < beacons.size() - 1) {
-                beaconRows.add(Box.createVerticalStrut(3));
+                beaconRows.add(Box.createVerticalStrut(4));
             }
         }
         beaconRows.revalidate();
@@ -208,40 +198,34 @@ public class BeaconInspectorPanel extends CardPanel {
      * Updates the selected beacon details section.
      *
      * @param beacon      selected beacon to inspect, or {@code null} to clear details
-     * @param accentColor accent color applied to the beacon name, or {@code null} for default text color
+     * @param accentColor unused color parameter retained for caller compatibility
      */
     public void updateSelectedBeacon(Beacon beacon, Color accentColor) {
         if (beacon == null) {
             selectedName.setText("Aucune");
-            selectedName.setForeground(SimulationTheme.MUTED);
-            selectedType.setText("—");
+            selectedMovement.setText("—");
             selectedState.setText("—");
             selectedPosition.setText("—");
-            selectedCapacity.setText("—");
+            selectedMemory.setText("0 / 0");
+            memoryBar.setMaximum(100);
+            memoryBar.setValue(0);
             selectedSensors.setText("Aucun");
-            selectedMeasureCount.setText("0 mesure");
-            measureProgress.setMaximum(100);
-            measureProgress.setValue(0);
-            selectedMeasures.setText("Aucune donnée disponible");
+            selectedMeasures.setText("Aucune mesure");
             viewDataButton.setEnabled(false);
             return;
         }
 
         viewDataButton.setEnabled(true);
         selectedName.setText(beacon.getLabel());
-        selectedName.setForeground(accentColor != null ? accentColor : SimulationTheme.TEXT);
-        selectedType.setText(SimulationFormatter.movementName(beacon.getMovementStrategy()));
+        selectedMovement.setText(SimulationFormatter.movementName(beacon.getMovementStrategy()));
         selectedState.setText(SimulationFormatter.stateName(beacon.getState()));
         selectedPosition.setText(SimulationFormatter.formatPosition(beacon.getPosition()));
 
         List<Measure> measures = beacon.getMeasures();
         int capacity = Math.max(0, beacon.getCapacity());
-        int remainingCapacity = Math.max(0, capacity - measures.size());
-
-        selectedCapacity.setText(SimulationFormatter.formatMeasureCount(remainingCapacity));
-        selectedMeasureCount.setText(SimulationFormatter.formatMeasureCount(measures.size()));
-        measureProgress.setMaximum(Math.max(1, capacity));
-        measureProgress.setValue(Math.min(measures.size(), Math.max(1, capacity)));
+        selectedMemory.setText(measures.size() + " / " + capacity);
+        memoryBar.setMaximum(Math.max(1, capacity));
+        memoryBar.setValue(Math.min(measures.size(), Math.max(1, capacity)));
 
         List<Sensor> sensors = beacon.getSensors();
         selectedSensors.setText(formatSensorNames(sensors));
@@ -252,20 +236,20 @@ public class BeaconInspectorPanel extends CardPanel {
         if (sensors == null || sensors.isEmpty()) {
             return "Aucun";
         }
-        StringBuilder sensorNames = new StringBuilder();
+        StringBuilder names = new StringBuilder();
         for (Sensor sensor : sensors) {
-            if (!sensorNames.isEmpty()) {
-                sensorNames.append(", ");
+            if (!names.isEmpty()) {
+                names.append(", ");
             }
-            sensorNames.append(sensor.getLabel());
+            names.append(sensor.getLabel());
         }
-        return sensorNames.toString();
+        return names.toString();
     }
 
     private String formatLatestReadingsHtml(List<Sensor> sensors, List<Measure> measures) {
         StringBuilder readings = new StringBuilder("<html>");
         if (sensors == null || sensors.isEmpty() || measures.isEmpty()) {
-            readings.append("Aucune donnée disponible");
+            readings.append("Aucune mesure");
         } else {
             Measure[] latestBySensor = new Measure[sensors.size()];
             for (int i = 0; i < measures.size(); i++) {
@@ -282,23 +266,23 @@ public class BeaconInspectorPanel extends CardPanel {
                     latestBySensor[i % sensors.size()] = measure;
                 }
             }
-            boolean firstReading = true;
+            boolean first = true;
             for (int i = 0; i < sensors.size(); i++) {
                 if (latestBySensor[i] != null) {
-                    if (!firstReading) {
+                    if (!first) {
                         readings.append("<br>");
                     }
                     readings.append(sensors.get(i).getLabel())
                             .append(" : ")
                             .append(SimulationFormatter.formatMeasureValue(latestBySensor[i].getValue()));
-                    firstReading = false;
+                    first = false;
                 }
             }
         }
         return readings.append("</html>").toString();
     }
 
-    private void addSideItem(JComponent component) {
+    private void addSectionItem(JComponent component) {
         component.setAlignmentX(Component.LEFT_ALIGNMENT);
         Dimension preferredSize = component.getPreferredSize();
         component.setMaximumSize(new Dimension(Integer.MAX_VALUE, preferredSize.height));
@@ -312,5 +296,30 @@ public class BeaconInspectorPanel extends CardPanel {
         row.add(value, BorderLayout.EAST);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         return row;
+    }
+
+    private Icon createColorDotIcon(Color color) {
+        return new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(color);
+                g2.fillOval(x, y, 10, 10);
+                g2.setColor(new Color(15, 23, 42, 80));
+                g2.drawOval(x, y, 9, 9);
+                g2.dispose();
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 10;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 10;
+            }
+        };
     }
 }

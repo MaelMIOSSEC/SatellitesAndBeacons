@@ -4,49 +4,43 @@ import core.common.Position;
 import core.elements.Beacon;
 import core.elements.Board;
 import core.elements.Satellite;
+import core.states.TransmittingState;
 import simulation.engine.SimulationEngine;
 import simulation.ui.SimulationTheme;
 
+import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.Arc2D;
-import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
-import java.awt.geom.Path2D;
-import java.awt.geom.RoundRectangle2D;
 import java.io.Serial;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Random;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 2D canvas rendering the orbital sky, ocean depth grid, satellites, beacons, and trails.
+ * 2D canvas rendering the sky/orbit layer, ocean depth area, satellites, beacons,
+ * movement trails, and active data-transfer links.
  */
 public class SimulationMapPanel extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private static final int HORIZONTAL_PADDING = 24;
-    private static final int VERTICAL_PADDING = 22;
-    private static final double SKY_PROPORTION = 0.50;
-    private static final double PICK_RADIUS_PX = 24.0;
+    private static final int PADDING = 20;
+    private static final double SKY_PROPORTION = 0.48;
+    private static final double PICK_RADIUS_PX = 22.0;
 
     /** Simulation engine providing board state, entities, and trails. */
     private final SimulationEngine engine;
@@ -56,11 +50,6 @@ public class SimulationMapPanel extends JPanel {
     private final Supplier<Beacon> selectedBeaconSupplier;
     /** Callback invoked when the user selects a beacon on the canvas. */
     private final Consumer<Beacon> onBeaconSelected;
-    /** Normalized star coordinates rendered in night mode. */
-    private final List<Point> stars = new ArrayList<>();
-
-    /** Whether the sky/ocean theme is currently rendered in day mode. */
-    private boolean dayMode;
 
     /**
      * Creates the interactive 2D simulation canvas.
@@ -81,14 +70,10 @@ public class SimulationMapPanel extends JPanel {
         this.selectedBeaconSupplier = Objects.requireNonNull(selectedBeaconSupplier, "selectedBeaconSupplier must not be null");
         this.onBeaconSelected = Objects.requireNonNull(onBeaconSelected, "onBeaconSelected must not be null");
 
-        setOpaque(false);
-        setPreferredSize(new Dimension(780, 500));
-        setMinimumSize(new Dimension(560, 420));
-
-        Random starRandom = new Random(73L);
-        for (int i = 0; i < 72; i++) {
-            stars.add(new Point(starRandom.nextInt(1000), starRandom.nextInt(1000)));
-        }
+        setBackground(SimulationTheme.SURFACE);
+        setBorder(BorderFactory.createLineBorder(SimulationTheme.BORDER));
+        setPreferredSize(new Dimension(760, 500));
+        setMinimumSize(new Dimension(520, 380));
 
         MouseAdapter interaction = createMouseInteraction();
         addMouseListener(interaction);
@@ -99,12 +84,6 @@ public class SimulationMapPanel extends JPanel {
         return new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
-                if (isSkyControlAt(event.getX(), event.getY())) {
-                    dayMode = !dayMode;
-                    setToolTipText(skyControlTooltip());
-                    repaint();
-                    return;
-                }
                 Beacon nearest = findNearestBeacon(event.getX(), event.getY());
                 if (nearest != null) {
                     onBeaconSelected.accept(nearest);
@@ -113,19 +92,10 @@ public class SimulationMapPanel extends JPanel {
 
             @Override
             public void mouseMoved(MouseEvent event) {
-                boolean overSkyControl = isSkyControlAt(event.getX(), event.getY());
-                boolean overBeacon = !overSkyControl && findNearestBeacon(event.getX(), event.getY()) != null;
-                setCursor(Cursor.getPredefinedCursor(
-                        (overSkyControl || overBeacon) ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
-                setToolTipText(overSkyControl ? skyControlTooltip() : null);
+                boolean overBeacon = findNearestBeacon(event.getX(), event.getY()) != null;
+                setCursor(Cursor.getPredefinedCursor(overBeacon ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
             }
         };
-    }
-
-    private String skyControlTooltip() {
-        return dayMode
-                ? "Cliquer sur le soleil pour repasser en mode nuit"
-                : "Cliquer sur la lune pour passer en mode jour";
     }
 
     private Beacon findNearestBeacon(int mouseX, int mouseY) {
@@ -133,9 +103,7 @@ public class SimulationMapPanel extends JPanel {
         double nearestDistance = PICK_RADIUS_PX;
         for (Beacon beacon : engine.getBeacons()) {
             Position position = beacon.getPosition();
-            double dx = mouseX - screenX(position.getX());
-            double dy = mouseY - screenY(position.getY());
-            double distance = Math.hypot(dx, dy);
+            double distance = Math.hypot(mouseX - screenX(position.getX()), mouseY - screenY(position.getY()));
             if (distance < nearestDistance) {
                 nearest = beacon;
                 nearestDistance = distance;
@@ -152,213 +120,152 @@ public class SimulationMapPanel extends JPanel {
 
         int width = getWidth();
         int height = getHeight();
-        g.setColor(SimulationTheme.PANEL);
-        g.fill(new RoundRectangle2D.Double(0, 0, width - 1, height - 1, 18, 18));
-        g.clip(new RoundRectangle2D.Double(0, 0, width, height, 18, 18));
-
-        int left = HORIZONTAL_PADDING;
-        int right = width - HORIZONTAL_PADDING;
-        int top = VERTICAL_PADDING;
-        int bottom = height - VERTICAL_PADDING;
+        int left = PADDING;
+        int right = width - PADDING;
+        int top = PADDING;
         int surface = surfaceY();
 
-        drawBackgroundGradients(g, width, height, top, surface, bottom);
-        drawSky(g, left, right, top, surface);
-        drawOcean(g, left, right, surface, bottom);
+        drawBackground(g, width, height, left, right, top, surface);
+        drawTransmissions(g, top, surface);
         drawSatellites(g, top, surface);
         drawBeacons(g);
-        drawMapLabels(g, left, right, surface);
 
-        g.setClip(null);
-        g.setColor(SimulationTheme.BORDER);
-        g.setStroke(new BasicStroke(1f));
-        g.draw(new RoundRectangle2D.Double(0.5, 0.5, width - 2, height - 2, 18, 18));
         g.dispose();
     }
 
-    private void drawBackgroundGradients(Graphics2D g, int width, int height, int top, int surface, int bottom) {
-        if (dayMode) {
-            g.setPaint(new GradientPaint(0, top, new Color(91, 166, 207),
-                    0, surface, new Color(181, 220, 226)));
-        } else {
-            g.setPaint(new GradientPaint(0, top, new Color(14, 29, 49),
-                    0, surface, new Color(29, 50, 76)));
-        }
-        g.fillRect(0, 0, width, surface + 1);
+    private void drawBackground(Graphics2D g, int width, int height, int left, int right, int top, int surface) {
+        g.setColor(SimulationTheme.SKY);
+        g.fillRect(0, 0, width, surface);
 
-        g.setPaint(dayMode
-                ? new GradientPaint(0, surface, new Color(29, 132, 147),
-                0, bottom, new Color(14, 65, 84))
-                : new GradientPaint(0, surface, new Color(17, 91, 105),
-                0, bottom, new Color(10, 45, 60)));
+        g.setColor(SimulationTheme.OCEAN);
         g.fillRect(0, surface, width, height - surface);
-    }
 
-    private void drawSky(Graphics2D g, int left, int right, int top, int surface) {
-        int skyHeight = Math.max(1, surface - top - 36);
-        if (!dayMode) {
-            for (int i = 0; i < stars.size(); i++) {
-                Point star = stars.get(i);
-                int x = left + star.x * (right - left) / 1000;
-                int y = top + 18 + star.y * skyHeight / 1000;
-                int radius = i % 11 == 0 ? 2 : 1;
-                int alpha = 100 + (i * 37) % 130;
-                g.setColor(new Color(218, 234, 255, alpha));
-                g.fill(new Ellipse2D.Double(x - radius, y - radius, radius * 2 + 1, radius * 2 + 1));
-                if (i % 13 == 0) {
-                    g.draw(new Line2D.Double(x - 3, y, x + 3, y));
-                    g.draw(new Line2D.Double(x, y - 3, x, y + 3));
-                }
-            }
-        }
-
-        g.setColor(dayMode ? new Color(34, 81, 110, 75) : new Color(130, 157, 181, 45));
-        g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
-                1, new float[]{2, 7}, 0));
+        // Orbit reference lines
+        g.setColor(new Color(148, 163, 184, 90));
+        g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f, new float[]{3, 6}, 0));
         for (Satellite satellite : engine.getSatellites()) {
             int y = orbitY(top, surface, satellite);
-            g.draw(new Line2D.Double(left + 18, y, right - 16, y));
-            if (satellite.getSpeed() > 0) {
-                g.draw(new Line2D.Double(right - 21, y - 5, right - 16, y));
-                g.draw(new Line2D.Double(right - 21, y + 5, right - 16, y));
-            } else if (satellite.getSpeed() < 0) {
-                g.draw(new Line2D.Double(left + 23, y - 5, left + 18, y));
-                g.draw(new Line2D.Double(left + 23, y + 5, left + 18, y));
-            }
-        }
-
-        if (dayMode) {
-            drawSun(g, skyControlX(), skyControlY());
-        } else {
-            drawMoon(g, skyControlX(), skyControlY());
-        }
-
-        g.setFont(new Font("SansSerif", Font.BOLD, 9));
-        g.setColor(dayMode ? new Color(34, 81, 110, 180) : new Color(130, 157, 181, 180));
-        g.drawString("ORBITE", left + 2, top + 13);
-    }
-
-    private void drawSun(Graphics2D g, int x, int y) {
-        g.setColor(new Color(255, 220, 126, 28));
-        g.fill(new Ellipse2D.Double(x - 25, y - 25, 50, 50));
-        g.setColor(new Color(255, 225, 144, 55));
-        g.fill(new Ellipse2D.Double(x - 18, y - 18, 36, 36));
-        g.setColor(new Color(255, 222, 125));
-        g.setStroke(new BasicStroke(1.5f));
-        for (int ray = 0; ray < 8; ray++) {
-            double angle = ray * Math.PI / 4;
-            g.draw(new Line2D.Double(
-                    x + Math.cos(angle) * 13,
-                    y + Math.sin(angle) * 13,
-                    x + Math.cos(angle) * 17,
-                    y + Math.sin(angle) * 17));
-        }
-        g.setColor(new Color(255, 239, 177));
-        g.fill(new Ellipse2D.Double(x - 10, y - 10, 20, 20));
-        g.setColor(new Color(255, 250, 225, 190));
-        g.fill(new Ellipse2D.Double(x - 6, y - 7, 7, 7));
-    }
-
-    private void drawMoon(Graphics2D g, int x, int y) {
-        g.setColor(new Color(245, 239, 211, 24));
-        g.fill(new Ellipse2D.Double(x - 21, y - 21, 42, 42));
-        g.setColor(new Color(245, 239, 211, 45));
-        g.fill(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
-
-        Area crescent = new Area(new Ellipse2D.Double(x - 11, y - 11, 22, 22));
-        crescent.subtract(new Area(new Ellipse2D.Double(x - 2, y - 13, 22, 22)));
-        g.setColor(new Color(255, 247, 215));
-        g.fill(crescent);
-        g.setColor(new Color(255, 255, 240, 150));
-        g.fill(new Ellipse2D.Double(x - 7, y - 7, 3, 3));
-    }
-
-    private boolean isSkyControlAt(int x, int y) {
-        int dx = x - skyControlX();
-        int dy = y - skyControlY();
-        return dx * dx + dy * dy <= 24 * 24;
-    }
-
-    private int skyControlX() {
-        return getWidth() - HORIZONTAL_PADDING - 58;
-    }
-
-    private int skyControlY() {
-        return VERTICAL_PADDING + 46;
-    }
-
-    private void drawOcean(Graphics2D g, int left, int right, int surface, int bottom) {
-        g.setColor(new Color(220, 250, 244, 105));
-        g.setStroke(new BasicStroke(1.5f));
-        g.draw(new Line2D.Double(0, surface, getWidth(), surface));
-
-        g.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
-                1, new float[]{3, 7}, 0));
-        g.setColor(new Color(220, 250, 244, 40));
-        Board board = engine.getBoard();
-        for (int i = 1; i <= 4; i++) {
-            int y = screenY(board.getHeight() * i / 4.0);
             g.draw(new Line2D.Double(left, y, right, y));
         }
-        g.setStroke(new BasicStroke(1));
-        g.setColor(new Color(220, 250, 244, 38));
-        for (int i = 1; i < 7; i++) {
-            int x = left + (right - left) * i / 7;
-            g.draw(new Line2D.Double(x, surface, x, bottom));
+
+        // Depth reference lines and labels
+        Board board = engine.getBoard();
+        g.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        g.setColor(new Color(255, 255, 255, 55));
+        for (int i = 1; i <= 4; i++) {
+            double depth = board.getHeight() * i / 4.0;
+            int y = screenY(depth);
+            g.draw(new Line2D.Double(left, y, right, y));
+            g.setColor(new Color(255, 255, 255, 190));
+            g.drawString(String.format(Locale.FRANCE, "%.0f m", depth), left + 2, y - 4);
+            g.setColor(new Color(255, 255, 255, 55));
         }
+
+        // Sea surface line
+        g.setStroke(new BasicStroke(2f));
+        g.setColor(new Color(30, 64, 120));
+        g.draw(new Line2D.Double(0, surface, width, surface));
+        g.setColor(SimulationTheme.MUTED);
+        g.drawString("0 m (Surface)", left + 2, surface - 5);
     }
 
     private void drawSatellites(Graphics2D g, int top, int surface) {
-        double wrapThreshold = engine.getBoard().getWidth() / 2.0;
+        Board board = engine.getBoard();
+        double wrapThreshold = board.getWidth() / 2.0;
+        double pixelsPerUnit = (getWidth() - PADDING * 2.0) / board.getWidth();
+
         for (Satellite satellite : engine.getSatellites()) {
             Position position = satellite.getPosition();
             int x = screenX(position.getX());
             int y = orbitY(top, surface, satellite);
+            boolean available = satellite.getAvailable();
+
+            // Trail
             List<Position> trail = engine.getTrail(satellite);
             if (trail.size() > 1) {
-                g.setStroke(new BasicStroke(1.8f));
-                for (int point = 1; point < trail.size(); point++) {
-                    Position previous = trail.get(point - 1);
-                    Position current = trail.get(point);
+                g.setStroke(new BasicStroke(1.5f));
+                for (int i = 1; i < trail.size(); i++) {
+                    Position previous = trail.get(i - 1);
+                    Position current = trail.get(i);
                     if (Math.abs(current.getX() - previous.getX()) > wrapThreshold) {
                         continue;
                     }
-                    float alpha = 0.08f + 0.60f * point / trail.size();
-                    g.setColor(new Color(110, 163, 183, (int) (255 * alpha)));
+                    int alpha = 25 + 110 * i / trail.size();
+                    g.setColor(new Color(100, 116, 139, alpha));
                     g.draw(new Line2D.Double(screenX(previous.getX()), y, screenX(current.getX()), y));
                 }
             }
-            drawSatelliteIcon(g, x, y);
-            g.setFont(new Font("SansSerif", Font.BOLD, 9));
-            g.setColor(new Color(218, 228, 238));
-            int labelWidth = g.getFontMetrics().stringWidth(satellite.getLabel());
-            g.drawString(satellite.getLabel(), x - labelWidth / 2, y + 27);
+
+            // Communication range marker on the sea surface
+            int rangePx = (int) Math.round(satellite.getCommunicationRange() * pixelsPerUnit);
+            g.setStroke(new BasicStroke(2f));
+            g.setColor(available ? new Color(37, 99, 235, 90) : new Color(245, 158, 11, 160));
+            g.draw(new Line2D.Double(x - rangePx, surface, x + rangePx, surface));
+
+            drawSatelliteIcon(g, x, y, available);
+
+            // Label + received measures count
+            int received = satellite.getMeasures().size();
+            String caption = received > 0
+                    ? satellite.getLabel() + " (" + received + ")"
+                    : satellite.getLabel();
+            g.setFont(new Font("SansSerif", Font.BOLD, 10));
+            g.setColor(available ? SimulationTheme.TEXT : SimulationTheme.TRANSMIT.darker());
+            int textWidth = g.getFontMetrics().stringWidth(caption);
+            g.drawString(caption, x - textWidth / 2, y + 20);
         }
     }
 
-    private void drawSatelliteIcon(Graphics2D g, int x, int y) {
-        Graphics2D sat = (Graphics2D) g.create();
-        sat.translate(x, y);
-        sat.setColor(new Color(76, 115, 145));
-        sat.fillRect(-20, -3, 13, 6);
-        sat.fillRect(7, -3, 13, 6);
-        sat.setColor(new Color(157, 180, 203));
-        sat.fillRoundRect(-5, -4, 10, 8, 2, 2);
-        sat.setColor(new Color(224, 232, 241));
-        sat.fillRect(-1, -3, 2, 6);
-        sat.dispose();
+    private void drawSatelliteIcon(Graphics2D g, int x, int y, boolean available) {
+        g.setColor(available ? new Color(71, 85, 105) : SimulationTheme.TRANSMIT);
+        g.fillRect(x - 18, y - 3, 11, 6);
+        g.fillRect(x + 7, y - 3, 11, 6);
+        g.setColor(available ? new Color(30, 41, 59) : new Color(180, 83, 9));
+        g.fillRoundRect(x - 6, y - 5, 12, 10, 3, 3);
+    }
+
+    private void drawTransmissions(Graphics2D g, int top, int surface) {
+        for (Beacon beacon : engine.getBeacons()) {
+            if (!(beacon.getState() instanceof TransmittingState transmitting)) {
+                continue;
+            }
+            Satellite target = transmitting.getTargetSatellite();
+            if (target == null) {
+                continue;
+            }
+
+            int bx = screenX(beacon.getPosition().getX());
+            int by = screenY(beacon.getPosition().getY()) - 10;
+            int sx = screenX(target.getPosition().getX());
+            int sy = orbitY(top, surface, target) + 5;
+
+            // Soft outer glow + crisp dashed link between beacon and satellite
+            g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(new Color(245, 158, 11, 70));
+            g.draw(new Line2D.Double(bx, by, sx, sy));
+
+            g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                    1f, new float[]{6f, 5f}, 0f));
+            g.setColor(SimulationTheme.TRANSMIT);
+            g.draw(new Line2D.Double(bx, by, sx, sy));
+
+            // Endpoint highlights
+            g.setStroke(new BasicStroke(1.5f));
+            g.draw(new Ellipse2D.Double(bx - 5, by - 5, 10, 10));
+            g.draw(new Ellipse2D.Double(sx - 5, sy - 5, 10, 10));
+        }
     }
 
     private void drawBeacons(Graphics2D g) {
         Beacon selectedBeacon = selectedBeaconSupplier.get();
         for (Beacon beacon : engine.getBeacons()) {
-            List<Position> trail = engine.getTrail(beacon);
             Color color = beaconColorProvider.apply(beacon);
+            List<Position> trail = engine.getTrail(beacon);
             if (trail.size() > 1) {
-                g.setStroke(new BasicStroke(2.0f));
+                g.setStroke(new BasicStroke(1.8f));
                 for (int i = 1; i < trail.size(); i++) {
-                    float alpha = 0.08f + 0.60f * i / trail.size();
-                    g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), (int) (255 * alpha)));
+                    int alpha = 30 + 160 * i / trail.size();
+                    g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha));
                     Position previous = trail.get(i - 1);
                     Position current = trail.get(i);
                     g.draw(new Line2D.Double(
@@ -376,72 +283,39 @@ public class SimulationMapPanel extends JPanel {
         int y = screenY(position.getY());
 
         if (selected) {
-            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 38));
-            g.fill(new Ellipse2D.Double(x - 18, y - 18, 36, 36));
-            g.setColor(color);
-            g.setStroke(new BasicStroke(1.5f));
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(2f));
             g.draw(new Ellipse2D.Double(x - 13, y - 13, 26, 26));
         }
 
-        g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(new Color(7, 34, 49, 220));
-        g.draw(new Line2D.Double(x, y - 5, x, y - 15));
-        g.draw(new Line2D.Double(x - 5, y - 11, x + 5, y - 11));
+        // Antenna
         g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(color);
-        g.draw(new Line2D.Double(x, y - 5, x, y - 15));
-        g.draw(new Line2D.Double(x - 5, y - 11, x + 5, y - 11));
-        g.fill(new Ellipse2D.Double(x - 2, y - 19, 4, 4));
+        g.draw(new Line2D.Double(x, y - 5, x, y - 13));
+        g.fill(new Ellipse2D.Double(x - 2, y - 15, 4, 4));
 
-        g.setColor(new Color(7, 34, 49, 230));
-        g.fillRoundRect(x - 9, y - 6, 18, 11, 5, 5);
+        // Body
+        g.setColor(new Color(15, 23, 42, 200));
+        g.fillRoundRect(x - 9, y - 6, 18, 12, 6, 6);
         g.setColor(color);
-        g.fillRoundRect(x - 7, y - 5, 14, 8, 4, 4);
-        g.setColor(new Color(255, 255, 255, 210));
-        g.fillRoundRect(x - 4, y - 4, 3, 3, 2, 2);
+        g.fillRoundRect(x - 7, y - 4, 14, 8, 4, 4);
 
-        Path2D keel = new Path2D.Double();
-        keel.moveTo(x - 5, y + 3);
-        keel.lineTo(x + 5, y + 3);
-        keel.lineTo(x, y + 9);
-        keel.closePath();
-        g.setColor(new Color(7, 34, 49, 230));
-        g.fill(keel);
-
-        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 135));
-        g.setStroke(new BasicStroke(1.2f));
-        g.draw(new Arc2D.Double(x - 13, y + 1, 26, 10, 205, 130, Arc2D.OPEN));
-
+        // Label
         String name = beacon.getLabel();
-        Font labelFont = new Font("SansSerif", Font.BOLD, 10);
-        g.setFont(labelFont);
-        int textWidth = g.getFontMetrics(labelFont).stringWidth(name);
-        g.setColor(selected ? color : new Color(236, 244, 246));
-        g.drawString(name, x - textWidth / 2, y + 25);
-    }
-
-    private void drawMapLabels(Graphics2D g, int left, int right, int surface) {
-        g.setFont(new Font("SansSerif", Font.BOLD, 9));
-        g.setColor(new Color(237, 255, 247, 185));
-        g.drawString("0 m", left + 2, surface - 5);
-        Board board = engine.getBoard();
-        for (int i = 1; i <= 4; i++) {
-            double depth = board.getHeight() * i / 4.0;
-            int y = screenY(depth);
-            g.drawString(String.format(Locale.FRANCE, "%.0f m", depth), left + 2, y - 5);
-        }
-        g.setColor(new Color(228, 244, 240, 170));
-        g.drawString("ZONE OCÉANIQUE", right - 112, surface + 20);
+        g.setFont(new Font("SansSerif", Font.BOLD, 10));
+        int textWidth = g.getFontMetrics().stringWidth(name);
+        g.setColor(Color.WHITE);
+        g.drawString(name, x - textWidth / 2, y + 20);
     }
 
     private int screenX(double x) {
-        int usableWidth = getWidth() - HORIZONTAL_PADDING * 2;
-        return HORIZONTAL_PADDING + (int) Math.round(x / engine.getBoard().getWidth() * usableWidth);
+        int usableWidth = getWidth() - PADDING * 2;
+        return PADDING + (int) Math.round(x / engine.getBoard().getWidth() * usableWidth);
     }
 
     private int screenY(double y) {
         int top = surfaceY();
-        int bottom = getHeight() - VERTICAL_PADDING - 28;
+        int bottom = getHeight() - PADDING - 24;
         return top + (int) Math.round(y / engine.getBoard().getHeight() * (bottom - top));
     }
 
@@ -452,6 +326,6 @@ public class SimulationMapPanel extends JPanel {
     }
 
     private int surfaceY() {
-        return VERTICAL_PADDING + (int) ((getHeight() - VERTICAL_PADDING * 2) * SKY_PROPORTION);
+        return PADDING + (int) ((getHeight() - PADDING * 2) * SKY_PROPORTION);
     }
 }

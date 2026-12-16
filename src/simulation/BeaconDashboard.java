@@ -8,11 +8,16 @@ import simulation.ui.SimulationTheme;
 import simulation.ui.dialogs.MeasuresDialog;
 import simulation.ui.panels.BeaconInspectorPanel;
 import simulation.ui.panels.ControlBarPanel;
-import simulation.ui.panels.HeaderPanel;
 import simulation.ui.panels.SimulationMapPanel;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +33,6 @@ public class BeaconDashboard implements SimulationListener {
     private final Map<Beacon, Color> beaconColors = new IdentityHashMap<>();
 
     private final JFrame frame;
-    private final HeaderPanel headerPanel;
     private final SimulationMapPanel mapPanel;
     private final BeaconInspectorPanel inspectorPanel;
     private final ControlBarPanel controlBarPanel;
@@ -56,7 +60,6 @@ public class BeaconDashboard implements SimulationListener {
         assignBeaconColors();
         this.selectedBeacon = firstBeaconOrNull();
 
-        headerPanel = new HeaderPanel();
         mapPanel = new SimulationMapPanel(
                 engine,
                 this::colorForBeacon,
@@ -80,24 +83,19 @@ public class BeaconDashboard implements SimulationListener {
     }
 
     private JFrame buildFrame() {
-        JFrame window = new JFrame("Pelagia | Suivi des balises");
+        JFrame window = new JFrame("Satellites et balises");
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        window.setMinimumSize(new Dimension(1120, 760));
+        window.setMinimumSize(new Dimension(960, 620));
 
-        JPanel root = new JPanel(new BorderLayout(0, 18));
+        JPanel root = new JPanel(new BorderLayout(12, 12));
         root.setBackground(SimulationTheme.BACKGROUND);
-        root.setBorder(BorderFactory.createEmptyBorder(24, 28, 22, 28));
-        root.add(headerPanel, BorderLayout.NORTH);
-
-        JPanel content = new JPanel(new BorderLayout(16, 0));
-        content.setOpaque(false);
-        content.add(mapPanel, BorderLayout.CENTER);
-        content.add(inspectorPanel, BorderLayout.EAST);
-        root.add(content, BorderLayout.CENTER);
+        root.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        root.add(mapPanel, BorderLayout.CENTER);
+        root.add(inspectorPanel, BorderLayout.EAST);
         root.add(controlBarPanel, BorderLayout.SOUTH);
 
         window.setContentPane(root);
-        window.setSize(1380, 860);
+        window.setSize(1160, 720);
         window.setLocationRelativeTo(null);
         return window;
     }
@@ -121,12 +119,12 @@ public class BeaconDashboard implements SimulationListener {
             timer.stop();
             running = false;
             controlBarPanel.setPlayButtonText("Reprendre");
-            controlBarPanel.setStatus("Simulation en pause", SimulationTheme.MUTED);
+            controlBarPanel.setStatus("En pause", SimulationTheme.MUTED);
         } else {
             timer.start();
             running = true;
             controlBarPanel.setPlayButtonText("Pause");
-            controlBarPanel.setStatus("Simulation active", SimulationTheme.TEAL);
+            controlBarPanel.setStatus("Active", SimulationTheme.ACCENT);
         }
     }
 
@@ -169,11 +167,6 @@ public class BeaconDashboard implements SimulationListener {
     }
 
     private void refreshAllViews() {
-        headerPanel.updateMetrics(
-                engine.getBeacons().size(),
-                engine.countMovingBeacons(),
-                engine.getSatellites().size()
-        );
         inspectorPanel.refreshBeaconList(engine.getBeacons(), selectedBeacon, this::colorForBeacon);
         inspectorPanel.updateSelectedBeacon(selectedBeacon, colorForBeacon(selectedBeacon));
         controlBarPanel.setElapsedSeconds(engine.getElapsedSeconds());
@@ -182,11 +175,6 @@ public class BeaconDashboard implements SimulationListener {
 
     @Override
     public void onSimulationStepped() {
-        headerPanel.updateMetrics(
-                engine.getBeacons().size(),
-                engine.countMovingBeacons(),
-                engine.getSatellites().size()
-        );
         controlBarPanel.setElapsedSeconds(engine.getElapsedSeconds());
         inspectorPanel.updateSelectedBeacon(selectedBeacon, colorForBeacon(selectedBeacon));
         mapPanel.repaint();
@@ -197,7 +185,7 @@ public class BeaconDashboard implements SimulationListener {
         assignBeaconColors();
         selectedBeacon = firstBeaconOrNull();
         controlBarPanel.setPlayButtonText("Démarrer");
-        controlBarPanel.setStatus("Simulation réinitialisée", SimulationTheme.MUTED);
+        controlBarPanel.setStatus("Réinitialisée", SimulationTheme.MUTED);
         refreshAllViews();
     }
 
@@ -206,12 +194,12 @@ public class BeaconDashboard implements SimulationListener {
         timer.stop();
         running = false;
         controlBarPanel.setPlayButtonText("Reprendre");
-        controlBarPanel.setStatus("Limite du plateau atteinte", SimulationTheme.GOLD);
+        controlBarPanel.setStatus("Limite du plateau atteinte", SimulationTheme.TRANSMIT);
         mapPanel.repaint();
     }
 
     /**
-     * Launches the Pelagia beacon and satellite simulation dashboard on the Swing EDT.
+     * Launches the simulation dashboard on the Swing EDT.
      *
      * @param args command-line arguments (unused)
      */

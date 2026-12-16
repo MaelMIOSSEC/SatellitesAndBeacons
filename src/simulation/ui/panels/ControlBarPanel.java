@@ -2,11 +2,7 @@ package simulation.ui.panels;
 
 import simulation.ui.SimulationFormatter;
 import simulation.ui.SimulationTheme;
-import simulation.ui.components.CardPanel;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -20,9 +16,10 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Bottom playback control bar (Play/Pause, Reset, speed multiplier slider, clock, and status).
+ * Bottom playback control bar providing Play/Pause, Reset, speed multiplier slider,
+ * elapsed simulation clock, and status text.
  */
-public class ControlBarPanel extends CardPanel {
+public class ControlBarPanel extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -34,8 +31,6 @@ public class ControlBarPanel extends CardPanel {
     private final JLabel speedLabel;
     /** Label displaying the formatted elapsed simulation clock. */
     private final JLabel clockLabel;
-    /** Colored indicator dot next to the status text. */
-    private final JLabel statusDot;
     /** Label displaying the current simulation status message. */
     private final JLabel statusLabel;
 
@@ -46,13 +41,11 @@ public class ControlBarPanel extends CardPanel {
      * @param onReset          callback invoked when the reset button is clicked
      */
     public ControlBarPanel(Runnable onTogglePlayback, Runnable onReset) {
-        super(SimulationTheme.PANEL, SimulationTheme.BORDER);
         Objects.requireNonNull(onTogglePlayback, "onTogglePlayback must not be null");
         Objects.requireNonNull(onReset, "onReset must not be null");
 
+        SimulationTheme.stylePanel(this, 10);
         setLayout(new BorderLayout(16, 0));
-        setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-        setPreferredSize(new Dimension(0, 68));
 
         playButton = new JButton("Pause");
         SimulationTheme.styleButton(playButton, true);
@@ -62,36 +55,32 @@ public class ControlBarPanel extends CardPanel {
         SimulationTheme.styleButton(resetButton, false);
         resetButton.addActionListener(event -> onReset.run());
 
-        JPanel buttons = new JPanel();
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         buttons.setOpaque(false);
-        buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
         buttons.add(playButton);
-        buttons.add(Box.createHorizontalStrut(8));
         buttons.add(resetButton);
 
         speedLabel = SimulationTheme.valueLabel("1,0×");
         speedSlider = new JSlider(1, 30, 10);
         speedSlider.setOpaque(false);
         speedSlider.setFocusable(false);
-        speedSlider.setPreferredSize(new Dimension(160, 28));
+        speedSlider.setPreferredSize(new Dimension(150, 24));
         speedSlider.addChangeListener(event ->
                 speedLabel.setText(SimulationFormatter.formatSpeedMultiplier(getSpeedMultiplier())));
 
-        JPanel speedPanel = new JPanel(new BorderLayout(10, 0));
+        JPanel speedPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
         speedPanel.setOpaque(false);
-        speedPanel.add(SimulationTheme.label("VITESSE", 9, SimulationTheme.MUTED, true), BorderLayout.WEST);
-        speedPanel.add(speedSlider, BorderLayout.CENTER);
-        speedPanel.add(speedLabel, BorderLayout.EAST);
+        speedPanel.add(SimulationTheme.label("Vitesse", 11, SimulationTheme.MUTED, false));
+        speedPanel.add(speedSlider);
+        speedPanel.add(speedLabel);
 
         clockLabel = SimulationTheme.valueLabel("00:00");
-        clockLabel.setFont(new Font("Monospaced", Font.BOLD, 20));
-        statusDot = SimulationTheme.label("●", 10, SimulationTheme.TEAL, true);
-        statusLabel = SimulationTheme.valueLabel("Simulation active");
+        clockLabel.setFont(new Font("Monospaced", Font.BOLD, 16));
+        statusLabel = SimulationTheme.label("Active", 12, SimulationTheme.ACCENT, false);
 
-        JPanel info = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JPanel info = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         info.setOpaque(false);
         info.add(clockLabel);
-        info.add(statusDot);
         info.add(statusLabel);
 
         add(buttons, BorderLayout.WEST);
@@ -127,14 +116,13 @@ public class ControlBarPanel extends CardPanel {
     }
 
     /**
-     * Updates the status indicator text and accent dot color.
+     * Updates the status indicator text and color.
      *
      * @param text  status message to display
-     * @param color accent color for both the indicator dot and label
+     * @param color foreground color for the status label
      */
     public void setStatus(String text, Color color) {
         statusLabel.setText(text);
         statusLabel.setForeground(color);
-        statusDot.setForeground(color);
     }
 }

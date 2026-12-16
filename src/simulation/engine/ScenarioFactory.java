@@ -130,6 +130,18 @@ public final class ScenarioFactory {
                     true
             ));
         }
+
+        int orbitLevel = pickOrbitLevel(random, orbitLevels);
+        orbitLevels.add(orbitLevel);
+
+        double x = 12 + random.nextInt(97);
+        result.add(new Satellite(
+                String.format("SAT-%02d", 5),
+                new Position(x, orbitLevel),
+                new StationaryMovement(),
+                -DEFAULT_SATELLITE_SPEED,
+                true
+        ));
         return result;
     }
 

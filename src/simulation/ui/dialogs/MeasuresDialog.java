@@ -16,7 +16,6 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -72,23 +71,23 @@ public final class MeasuresDialog {
         JTable table = createStyledTable(model);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.getViewport().setBackground(SimulationTheme.PANEL);
+        scrollPane.getViewport().setBackground(SimulationTheme.SURFACE);
         scrollPane.setBorder(BorderFactory.createLineBorder(SimulationTheme.BORDER));
 
-        JPanel content = new JPanel(new BorderLayout(0, 12));
+        JPanel content = new JPanel(new BorderLayout(0, 10));
         content.setBackground(SimulationTheme.BACKGROUND);
-        content.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        content.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         content.add(
                 SimulationTheme.label(
                         SimulationFormatter.formatMeasureCount(measures.size())
                                 + (measures.size() <= 1 ? " collectée par " : " collectées par ")
                                 + beacon.getLabel(),
-                        13, SimulationTheme.MUTED, false),
+                        13, SimulationTheme.TEXT, true),
                 BorderLayout.NORTH
         );
         content.add(scrollPane, BorderLayout.CENTER);
 
-        JDialog dialog = new JDialog(owner, "Données collectées", Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog dialog = new JDialog(owner, "Mesures — " + beacon.getLabel(), Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
         JButton closeButton = new JButton("Fermer");
@@ -101,8 +100,8 @@ public final class MeasuresDialog {
         content.add(footer, BorderLayout.SOUTH);
 
         dialog.setContentPane(content);
-        dialog.setSize(800, 440);
-        dialog.setMinimumSize(new Dimension(640, 320));
+        dialog.setSize(720, 400);
+        dialog.setMinimumSize(new Dimension(560, 280));
         dialog.setLocationRelativeTo(owner);
         dialog.setVisible(true);
     }
@@ -110,16 +109,16 @@ public final class MeasuresDialog {
     private static JTable createStyledTable(DefaultTableModel model) {
         JTable table = new JTable(model);
         table.setFillsViewportHeight(true);
-        table.setRowHeight(26);
+        table.setRowHeight(24);
         table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setBackground(SimulationTheme.PANEL);
+        table.setBackground(SimulationTheme.SURFACE);
         table.setForeground(SimulationTheme.TEXT);
         table.setGridColor(SimulationTheme.BORDER);
-        table.setSelectionBackground(new Color(30, 58, 72));
+        table.setSelectionBackground(SimulationTheme.ROW_SELECTED_BG);
         table.setSelectionForeground(SimulationTheme.TEXT);
         table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setBackground(SimulationTheme.SECONDARY_BUTTON_BG);
+        table.getTableHeader().setBackground(SimulationTheme.BACKGROUND);
         table.getTableHeader().setForeground(SimulationTheme.TEXT);
         return table;
     }

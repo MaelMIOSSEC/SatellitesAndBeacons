@@ -136,8 +136,11 @@ public final class SimulationFormatter {
         if (state instanceof AscendingState) {
             return "Remontée en surface";
         }
-        if (state instanceof TransmittingState) {
-            return "Transmission satellite";
+        if (state instanceof TransmittingState transmitting) {
+            if (transmitting.getTargetSatellite() != null) {
+                return "Transmission (" + transmitting.getTargetSatellite().getLabel() + ")";
+            }
+            return "En attente de satellite";
         }
         if (state instanceof TopDownState) {
             return "Redescente en profondeur";

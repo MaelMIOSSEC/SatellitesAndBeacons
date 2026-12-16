@@ -28,10 +28,9 @@ Application Java de simulation et de visualisation d'un réseau océanographique
 
 ### Moteur et visualisation Swing (`simulation`)
 - **Moteur découplé de l'interface (`SimulationEngine`)** : gestion du temps simulé, exécution des pas (`step(dt)`), enregistrement des traînées (balises et satellites), réinitialisation du scénario (`ScenarioFactory`) et notifications via `SimulationListener`.
-- **Tableau de bord interactif (`BeaconDashboard`)** :
-  - **Carte 2D (`SimulationMapPanel`)** : ciel étoilé / mode jour cliquable (lune/soleil), orbites et satellites avec traînées, zone océanique graduée en profondeur, balises sélectionnables à la souris et traînées colorées ;
-  - **En-tête (`HeaderPanel`)** : compteurs en temps réel (balises déployées, en mouvement, satellites actifs) ;
-  - **Inspecteur (`BeaconInspectorPanel`)** : sélection de balise, état courant, position, jauge de remplissage mémoire, capteurs embarqués et dernières valeurs ;
+- **Interface graphique épurée (`BeaconDashboard`)** :
+  - **Carte 2D (`SimulationMapPanel`)** : ciel et orbites des satellites (avec traînées, portée de communication en surface et compteur de mesures reçues), zone océanique graduée en profondeur, balises sélectionnables à la souris avec traînées colorées, et **liseré pointillé** reliant la balise au satellite pendant chaque transfert de données ;
+  - **Inspecteur (`BeaconInspectorPanel`)** : liste cliquable des balises, état courant (dont le satellite cible lors d'une transmission), position, jauge mémoire (`X / 100`), capteurs embarqués et dernières valeurs ;
   - **Tableau détaillé (`MeasuresDialog`)** : consultation triable de l'ensemble des mesures stockées dans la balise sélectionnée ;
   - **Barre de contrôle (`ControlBarPanel`)** : lecture/pause, réinitialisation, réglage de la vitesse (`0,1×` à `3,0×`) et horloge de simulation.
 
@@ -60,9 +59,8 @@ src/
     └── ui/
         ├── SimulationTheme.java
         ├── SimulationFormatter.java
-        ├── components/        # CardPanel
         ├── dialogs/           # MeasuresDialog
-        └── panels/            # HeaderPanel, SimulationMapPanel, BeaconInspectorPanel, ControlBarPanel
+        └── panels/            # SimulationMapPanel, BeaconInspectorPanel, ControlBarPanel
 ```
 
 ### Principes et patrons de conception retenus
@@ -118,7 +116,7 @@ La documentation HTML est alors disponible dans `docs/javadoc/index.html`.
 
 ## Feuille de route (évolutions prévues par le sujet)
 
-- [ ] **Visualisation des échanges** : durée de transmission non instantanée avec occupation du satellite (`isAvailable`), affichage de la portée de communication, faisceau de transfert en cours et ajout d'un satellite géostationnaire.
+- [ ] **Évolutions du scénario** : ajout d'un satellite géostationnaire et vitesses orbitales variées dans le scénario par défaut.
 - [ ] **Langage de commandes** : représentation abstraite (AST), grammaire concrète (ex. ANTLR), interpréteur et scénarios d'exemple pour créer/modifier/configurer la simulation sans recompilation.
 - [ ] **Persistance et reprise** : sauvegarde et restauration complètes de l'état courant de la simulation (entités, états, mesures, horloge et paramètres internes des mouvements).
 - [ ] **Tests automatisés** : suite de tests unitaires et d'intégration couvrant le modèle, le langage de commandes et la persistance.
