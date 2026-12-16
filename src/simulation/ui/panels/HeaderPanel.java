@@ -20,10 +20,16 @@ public class HeaderPanel extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    /** Counter displaying total deployed beacons. */
     private final JLabel deployedBeaconsValue;
+    /** Counter displaying currently moving beacons. */
     private final JLabel movingBeaconsValue;
+    /** Counter displaying active satellites. */
     private final JLabel activeSatellitesValue;
 
+    /**
+     * Builds the top header bar with title block, KPI strip, and satellite status badge.
+     */
     public HeaderPanel() {
         super(new BorderLayout(22, 0));
         setOpaque(false);
@@ -39,6 +45,10 @@ public class HeaderPanel extends JPanel {
 
     /**
      * Updates the header KPI counters.
+     *
+     * @param beaconCount    total number of deployed beacons
+     * @param movingBeacons  number of beacons currently in motion
+     * @param satelliteCount total number of active satellites
      */
     public void updateMetrics(int beaconCount, int movingBeacons, int satelliteCount) {
         deployedBeaconsValue.setText(String.format("%02d", beaconCount));

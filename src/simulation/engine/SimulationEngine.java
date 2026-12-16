@@ -32,21 +32,39 @@ public class SimulationEngine {
     private List<Satellite> satellites;
     private double elapsedSeconds;
 
+    /**
+     * Creates a simulation engine initialized with the default scenario and a new random generator.
+     */
     public SimulationEngine() {
         this(new Random());
     }
 
+    /**
+     * Creates a simulation engine initialized with the default scenario using the given random source.
+     *
+     * @param random random number generator used for scenario creation and direction flips
+     */
     public SimulationEngine(Random random) {
         this.random = Objects.requireNonNull(random, "random must not be null");
         loadScenario(ScenarioFactory.createDefaultScenario(this.random));
     }
 
+    /**
+     * Registers a listener to receive simulation lifecycle notifications.
+     *
+     * @param listener listener to add (ignored if {@code null})
+     */
     public void addListener(SimulationListener listener) {
         if (listener != null) {
             listeners.add(listener);
         }
     }
 
+    /**
+     * Unregisters a previously added listener.
+     *
+     * @param listener listener to remove
+     */
     public void removeListener(SimulationListener listener) {
         listeners.remove(listener);
     }
@@ -96,22 +114,47 @@ public class SimulationEngine {
         }
     }
 
+    /**
+     * Returns the active simulation board.
+     *
+     * @return current board
+     */
     public Board getBoard() {
         return board;
     }
 
+    /**
+     * Returns an unmodifiable view of all beacons currently in the simulation.
+     *
+     * @return unmodifiable list of beacons
+     */
     public List<Beacon> getBeacons() {
         return Collections.unmodifiableList(beacons);
     }
 
+    /**
+     * Returns an unmodifiable view of all satellites currently in the simulation.
+     *
+     * @return unmodifiable list of satellites
+     */
     public List<Satellite> getSatellites() {
         return Collections.unmodifiableList(satellites);
     }
 
+    /**
+     * Returns the total elapsed simulation time in seconds.
+     *
+     * @return elapsed seconds
+     */
     public double getElapsedSeconds() {
         return elapsedSeconds;
     }
 
+    /**
+     * Counts the number of beacons currently moving (ascending, descending, or collecting with non-zero velocity).
+     *
+     * @return number of moving beacons
+     */
     public int countMovingBeacons() {
         int count = 0;
         for (Beacon beacon : beacons) {
@@ -127,6 +170,12 @@ public class SimulationEngine {
         return count;
     }
 
+    /**
+     * Returns an unmodifiable list of recent positions recorded for the given element.
+     *
+     * @param element board element whose trail is requested
+     * @return unmodifiable position trail, or an empty list if none exists
+     */
     public List<Position> getTrail(BoardElement element) {
         List<Position> trail = trails.get(element);
         return trail == null ? Collections.emptyList() : Collections.unmodifiableList(trail);

@@ -2,6 +2,10 @@ package core.movements;
 
 import core.common.Position;
 
+/**
+ * Sinusoidal movement strategy advancing horizontally along {@code X} while oscillating
+ * vertically around an initial depth ({@code baseY}) with a configured amplitude and frequency.
+ */
 public class SinusoidalMovement implements MovementStrategy {
     /**
      * wave height (units)
@@ -34,26 +38,56 @@ public class SinusoidalMovement implements MovementStrategy {
         this.frequency = frequency;
     }
 
+    /**
+     * Returns the vertical oscillation amplitude.
+     *
+     * @return wave amplitude in board units
+     */
     public double getAmplitude() {
         return amplitude;
     }
 
+    /**
+     * Returns the oscillation frequency.
+     *
+     * @return frequency in oscillations per second
+     */
     public double getFrequency() {
         return frequency;
     }
 
+    /**
+     * Returns the reference depth around which the entity oscillates.
+     *
+     * @return baseline {@code Y} coordinate, or {@code null} before the first step
+     */
     public Double getBaseY() {
         return baseY;
     }
 
+    /**
+     * Sets the reference depth for the oscillation.
+     *
+     * @param baseY baseline {@code Y} coordinate
+     */
     public void setBaseY(Double baseY) {
         this.baseY = baseY;
     }
 
+    /**
+     * Returns the elapsed movement duration used to compute the sine phase.
+     *
+     * @return elapsed time in seconds
+     */
     public double getElapsed() {
         return elapsed;
     }
 
+    /**
+     * Sets the elapsed movement duration for the sine phase.
+     *
+     * @param elapsed elapsed time in seconds
+     */
     public void setElapsed(double elapsed) {
         this.elapsed = elapsed;
     }

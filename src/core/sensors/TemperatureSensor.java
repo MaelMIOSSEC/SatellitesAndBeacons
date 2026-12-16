@@ -7,7 +7,15 @@ import core.values.ScalarValue;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Sensor measuring seawater temperature in degrees Celsius ({@code °C}).
+ */
 public class TemperatureSensor extends Sensor {
+    /**
+     * Creates a temperature sensor with the given display label.
+     *
+     * @param label sensor display name
+     */
     public TemperatureSensor(String label) {
         super(label);
     }

@@ -7,6 +7,10 @@ import core.elements.Board;
 
 import static core.common.Utils.SEA_LEVEL;
 
+/**
+ * Operational state in which a full {@link Beacon} ascends vertically toward the ocean surface
+ * ({@code SEA_LEVEL}) before transitioning to {@link TransmittingState}.
+ */
 public class AscendingState implements BeaconState {
     private static final double ASCENT_SPEED = 2.0;
 

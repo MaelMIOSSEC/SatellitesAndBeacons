@@ -5,6 +5,10 @@ import core.elements.Beacon;
 import core.elements.BeaconState;
 import core.elements.Board;
 
+/**
+ * Operational state in which a {@link Beacon} descends vertically back to the depth memorized
+ * prior to ascent, restores its collection movement strategy, and returns to {@link CollectingState}.
+ */
 public class TopDownState implements BeaconState {
     private static final double DESCENT_SPEED = 2.0;
 

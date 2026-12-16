@@ -7,7 +7,15 @@ import core.values.ScalarValue;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Sensor measuring water turbidity in Nephelometric Turbidity Units ({@code NTU}).
+ */
 public class TurbiditySensor extends Sensor {
+    /**
+     * Creates a turbidity sensor with the given display label.
+     *
+     * @param label sensor display name
+     */
     public TurbiditySensor(String label) {
         super(label);
     }

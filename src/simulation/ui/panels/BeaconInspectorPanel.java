@@ -37,19 +37,37 @@ public class BeaconInspectorPanel extends CardPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    /** Callback invoked when a beacon row is selected. */
     private final Consumer<Beacon> onBeaconSelected;
+    /** Container holding clickable beacon list rows. */
     private final JPanel beaconRows;
+    /** Label displaying the selected beacon's identifier. */
     private final JLabel selectedName;
+    /** Label displaying the selected beacon's movement type. */
     private final JLabel selectedType;
+    /** Label displaying the selected beacon's current activity state. */
     private final JLabel selectedState;
+    /** Label displaying the selected beacon's current coordinates. */
     private final JLabel selectedPosition;
+    /** Label displaying remaining memory capacity. */
     private final JLabel selectedCapacity;
+    /** Label listing onboard sensor names. */
     private final JLabel selectedSensors;
+    /** Label displaying the number of stored measures. */
     private final JLabel selectedMeasureCount;
+    /** HTML label showing the latest reading per sensor. */
     private final JLabel selectedMeasures;
+    /** Progress bar visualizing memory fill ratio. */
     private final JProgressBar measureProgress;
+    /** Button opening the full measures table dialog. */
     private final JButton viewDataButton;
 
+    /**
+     * Creates the beacon inspector panel wired to selection and measures-dialog callbacks.
+     *
+     * @param onBeaconSelected  callback invoked when the user clicks a beacon row
+     * @param onViewAllMeasures callback invoked when the user clicks "Toutes les mesures"
+     */
     public BeaconInspectorPanel(Consumer<Beacon> onBeaconSelected, Runnable onViewAllMeasures) {
         super(SimulationTheme.PANEL, SimulationTheme.BORDER);
         this.onBeaconSelected = Objects.requireNonNull(onBeaconSelected, "onBeaconSelected must not be null");
@@ -145,6 +163,10 @@ public class BeaconInspectorPanel extends CardPanel {
 
     /**
      * Rebuilds the clickable list of beacons.
+     *
+     * @param beacons        list of beacons to display
+     * @param selectedBeacon currently selected beacon (highlighted), or {@code null}
+     * @param colorProvider  function resolving each beacon's display accent color
      */
     public void refreshBeaconList(
             List<Beacon> beacons,
@@ -184,6 +206,9 @@ public class BeaconInspectorPanel extends CardPanel {
 
     /**
      * Updates the selected beacon details section.
+     *
+     * @param beacon      selected beacon to inspect, or {@code null} to clear details
+     * @param accentColor accent color applied to the beacon name, or {@code null} for default text color
      */
     public void updateSelectedBeacon(Beacon beacon, Color accentColor) {
         if (beacon == null) {

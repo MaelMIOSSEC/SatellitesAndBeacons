@@ -37,10 +37,18 @@ public class BeaconDashboard implements SimulationListener {
     private Beacon selectedBeacon;
     private boolean running;
 
+    /**
+     * Creates a dashboard backed by a fresh default {@link SimulationEngine}.
+     */
     public BeaconDashboard() {
         this(new SimulationEngine());
     }
 
+    /**
+     * Creates a dashboard bound to the specified {@link SimulationEngine}.
+     *
+     * @param engine simulation engine driving the dashboard
+     */
     public BeaconDashboard(SimulationEngine engine) {
         this.engine = engine;
         this.engine.addListener(this);
@@ -94,6 +102,9 @@ public class BeaconDashboard implements SimulationListener {
         return window;
     }
 
+    /**
+     * Displays the application window and starts the simulation timer.
+     */
     public void show() {
         frame.setVisible(true);
         timer.start();
@@ -199,6 +210,11 @@ public class BeaconDashboard implements SimulationListener {
         mapPanel.repaint();
     }
 
+    /**
+     * Launches the Pelagia beacon and satellite simulation dashboard on the Swing EDT.
+     *
+     * @param args command-line arguments (unused)
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new BeaconDashboard().show());
     }

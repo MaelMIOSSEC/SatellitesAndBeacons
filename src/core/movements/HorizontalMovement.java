@@ -8,6 +8,9 @@ import core.common.Position;
  */
 public class HorizontalMovement implements MovementStrategy {
 
+    /**
+     * Creates a new horizontal movement strategy.
+     */
     public HorizontalMovement() {}
 
     @Override

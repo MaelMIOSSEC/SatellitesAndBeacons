@@ -1,5 +1,9 @@
 package core.elements;
 
+/**
+ * State interface for the {@link Beacon} lifecycle (State design pattern).
+ * Each implementation encapsulates the behavior and transition rules for one operational phase.
+ */
 public interface BeaconState {
     /**
      * Update the state of the beacon based on the current state and the time delta.

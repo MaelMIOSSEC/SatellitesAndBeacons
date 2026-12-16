@@ -48,14 +48,28 @@ public class SimulationMapPanel extends JPanel {
     private static final double SKY_PROPORTION = 0.50;
     private static final double PICK_RADIUS_PX = 24.0;
 
+    /** Simulation engine providing board state, entities, and trails. */
     private final SimulationEngine engine;
+    /** Color resolver for rendering each beacon and its trail. */
     private final Function<Beacon, Color> beaconColorProvider;
+    /** Supplier returning the currently selected beacon. */
     private final Supplier<Beacon> selectedBeaconSupplier;
+    /** Callback invoked when the user selects a beacon on the canvas. */
     private final Consumer<Beacon> onBeaconSelected;
+    /** Normalized star coordinates rendered in night mode. */
     private final List<Point> stars = new ArrayList<>();
 
+    /** Whether the sky/ocean theme is currently rendered in day mode. */
     private boolean dayMode;
 
+    /**
+     * Creates the interactive 2D simulation canvas.
+     *
+     * @param engine                 simulation engine supplying entities, board dimensions, and trails
+     * @param beaconColorProvider    function mapping each beacon to its display color
+     * @param selectedBeaconSupplier supplier returning the currently selected beacon
+     * @param onBeaconSelected       callback invoked when the user clicks a beacon on the map
+     */
     public SimulationMapPanel(
             SimulationEngine engine,
             Function<Beacon, Color> beaconColorProvider,

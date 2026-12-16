@@ -15,9 +15,17 @@ public class CardPanel extends JPanel {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    /** Background fill color of the card. */
     private final Color fill;
+    /** Border stroke color of the card. */
     private final Color outline;
 
+    /**
+     * Creates a rounded card panel with the specified background fill and border colors.
+     *
+     * @param fill    background fill color
+     * @param outline border stroke color
+     */
     public CardPanel(Color fill, Color outline) {
         this.fill = fill;
         this.outline = outline;

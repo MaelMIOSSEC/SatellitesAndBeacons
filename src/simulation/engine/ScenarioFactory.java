@@ -20,8 +20,11 @@ import java.util.Random;
  * Factory creating the default simulation scenario (board, beacons, and satellites).
  */
 public final class ScenarioFactory {
+    /** Default horizontal width of the simulation board. */
     public static final int DEFAULT_BOARD_WIDTH = 120;
+    /** Default vertical height (maximum depth) of the simulation board. */
     public static final int DEFAULT_BOARD_HEIGHT = 60;
+    /** Default orbital speed magnitude for generated satellites (units per second). */
     public static final double DEFAULT_SATELLITE_SPEED = 1.5;
 
     private static final int DEFAULT_SATELLITE_COUNT = 4;
@@ -33,6 +36,10 @@ public final class ScenarioFactory {
 
     /**
      * Immutable bundle containing all elements of a freshly created scenario.
+     *
+     * @param board      initialized simulation board
+     * @param beacons    deployed beacons in the scenario
+     * @param satellites orbiting satellites in the scenario
      */
     public record Scenario(Board board, List<Beacon> beacons, List<Satellite> satellites) {
     }
@@ -57,6 +64,8 @@ public final class ScenarioFactory {
 
     /**
      * Creates the initial set of beacons with varied movement strategies and sensors.
+     *
+     * @return list of initialized beacons
      */
     public static List<Beacon> createDefaultBeacons() {
         List<Beacon> result = new ArrayList<>();
@@ -100,6 +109,9 @@ public final class ScenarioFactory {
 
     /**
      * Creates the initial set of orbiting satellites with spaced orbital altitudes.
+     *
+     * @param random random generator used for orbital levels and initial positions
+     * @return list of initialized satellites
      */
     public static List<Satellite> createDefaultSatellites(Random random) {
         List<Satellite> result = new ArrayList<>();

@@ -7,7 +7,15 @@ import core.values.ScalarValue;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Sensor measuring seawater salinity in Practical Salinity Units ({@code PSU}).
+ */
 public class SalinitySensor extends Sensor {
+    /**
+     * Creates a salinity sensor with the given display label.
+     *
+     * @param label sensor display name
+     */
     public SalinitySensor(String label) {
         super(label);
     }
