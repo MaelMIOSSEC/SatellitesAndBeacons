@@ -11,7 +11,14 @@ public class TopDownState implements BeaconState {
     @Override
     public void update(Beacon beacon, double timeStep, Board board, double nextElapsed) {
         Position current = beacon.getPosition();
-        double targetY = beacon.getLastPosition().getY();
+        Position lastPosition = beacon.getLastPosition();
+        if (lastPosition == null) {
+            beacon.restoreMovement();
+            beacon.setState(new CollectingState());
+            return;
+        }
+
+        double targetY = lastPosition.getY();
         double nextY = Math.min(targetY, current.getY() + DESCENT_SPEED * timeStep);
         beacon.setPosition(new Position(current.getX(), nextY));
 

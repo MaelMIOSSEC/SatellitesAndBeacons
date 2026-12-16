@@ -15,6 +15,6 @@ public class SalinitySensor extends Sensor {
     @Override
     public Measure measure(Position position, double time) {
         double salinity = ThreadLocalRandom.current().nextDouble(32.0, 37.0);
-        return new Measure(position, time, new ScalarValue(salinity, "PSU"));
+        return new Measure(position, time, new ScalarValue(salinity, "PSU"), getLabel());
     }
 }

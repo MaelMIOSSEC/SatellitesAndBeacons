@@ -3,14 +3,14 @@ package core.elements;
 import java.util.List;
 
 public class Board {
-    private Integer width;
-    private Integer height;
+    private int width;
+    private int height;
     private List<BoardElement> boardElements;
     private List<Field> fields;
 
     public Board(
-            Integer width,
-            Integer height,
+            int width,
+            int height,
             List<BoardElement> boardElements,
             List<Field> fields
     ) {
@@ -20,19 +20,19 @@ public class Board {
         this.fields = fields;
     }
 
-    public Integer getWidth() {
+    public int getWidth() {
         return width;
     }
 
-    public void setWidth(Integer width) {
+    public void setWidth(int width) {
         this.width = width;
     }
 
-    public Integer getHeight() {
+    public int getHeight() {
         return height;
     }
 
-    public void setHeight(Integer height) {
+    public void setHeight(int height) {
         this.height = height;
     }
 

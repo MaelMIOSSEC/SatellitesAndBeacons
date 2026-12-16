@@ -158,7 +158,7 @@ public class SimulationMapPanel extends JPanel {
         g.setClip(null);
         g.setColor(SimulationTheme.BORDER);
         g.setStroke(new BasicStroke(1f));
-        g.draw(new RoundRectangle2D.Double(0.5, 0.5, width - 1, height - 1, 18, 18));
+        g.draw(new RoundRectangle2D.Double(0.5, 0.5, width - 2, height - 2, 18, 18));
         g.dispose();
     }
 
@@ -369,10 +369,11 @@ public class SimulationMapPanel extends JPanel {
             g.draw(new Ellipse2D.Double(x - 13, y - 13, 26, 26));
         }
 
-        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(new Color(7, 34, 49, 220));
         g.draw(new Line2D.Double(x, y - 5, x, y - 15));
         g.draw(new Line2D.Double(x - 5, y - 11, x + 5, y - 11));
+        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(color);
         g.draw(new Line2D.Double(x, y - 5, x, y - 15));
         g.draw(new Line2D.Double(x - 5, y - 11, x + 5, y - 11));

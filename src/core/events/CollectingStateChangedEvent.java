@@ -16,6 +16,8 @@ public class CollectingStateChangedEvent extends AbstractEvent {
 
     @Override
     public void sendTo(Object target) {
-        ((SatellitesAndBeaconsListener) target).stateChanged(this);
+        if (target instanceof SatellitesAndBeaconsListener listener) {
+            listener.stateChanged(this);
+        }
     }
 }

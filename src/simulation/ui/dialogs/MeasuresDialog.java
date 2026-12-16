@@ -56,7 +56,10 @@ public final class MeasuresDialog {
         for (int i = 0; i < measures.size(); i++) {
             Measure measure = measures.get(i);
             Position position = measure.getPosition();
-            String sensorName = sensors.isEmpty() ? "Inconnu" : sensors.get(i % sensors.size()).getLabel();
+            String sensorName = measure.getSensorLabel();
+            if (sensorName == null) {
+                sensorName = sensors.isEmpty() ? "Inconnu" : sensors.get(i % sensors.size()).getLabel();
+            }
             model.addRow(new Object[]{
                     i + 1,
                     String.format(Locale.FRANCE, "%.2f", measure.getTime()),
@@ -77,7 +80,9 @@ public final class MeasuresDialog {
         content.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         content.add(
                 SimulationTheme.label(
-                        measures.size() + " mesures collectées par " + beacon.getLabel(),
+                        SimulationFormatter.formatMeasureCount(measures.size())
+                                + (measures.size() <= 1 ? " collectée par " : " collectées par ")
+                                + beacon.getLabel(),
                         13, SimulationTheme.MUTED, false),
                 BorderLayout.NORTH
         );

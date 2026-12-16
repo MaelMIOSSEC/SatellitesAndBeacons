@@ -15,6 +15,6 @@ public class TemperatureSensor extends Sensor {
     @Override
     public Measure measure(Position position, double time) {
         double temperature = ThreadLocalRandom.current().nextDouble(8.0, 20.0);
-        return new Measure(position, time, new ScalarValue(temperature, "°C"));
+        return new Measure(position, time, new ScalarValue(temperature, "°C"), getLabel());
     }
 }

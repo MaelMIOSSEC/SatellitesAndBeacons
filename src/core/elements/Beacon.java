@@ -2,6 +2,7 @@ package core.elements;
 
 import core.common.Position;
 import core.movements.MovementStrategy;
+import core.movements.SinusoidalMovement;
 import core.states.AscendingState;
 import core.states.CollectingState;
 
@@ -11,9 +12,9 @@ import static core.common.Utils.SEA_LEVEL;
 
 public class Beacon extends BoardElement {
     private BeaconState state;
-    private Integer capacity;
-    private final Double measureInterval;
-    private Double lastMeasureTime;
+    private int capacity;
+    private final double measureInterval;
+    private double lastMeasureTime;
     private List<Sensor> sensors;
     private MovementStrategy collectMovement;
     private Position lastPosition;
@@ -42,23 +43,23 @@ public class Beacon extends BoardElement {
         this.state = state;
     }
 
-    public Integer getCapacity() {
+    public int getCapacity() {
         return capacity;
     }
 
-    public void setCapacity(Integer capacity) {
+    public void setCapacity(int capacity) {
         this.capacity = capacity;
     }
 
-    public Double getMeasureInterval() {
+    public double getMeasureInterval() {
         return measureInterval;
     }
 
-    public Double getLastMeasureTime() {
+    public double getLastMeasureTime() {
         return lastMeasureTime;
     }
 
-    public void setLastMeasureTime(Double lastMeasureTime) {
+    public void setLastMeasureTime(double lastMeasureTime) {
         this.lastMeasureTime = lastMeasureTime;
     }
 
@@ -74,14 +75,17 @@ public class Beacon extends BoardElement {
         return lastPosition;
     }
 
-    public void collectMeasures(double dt) {
-        if (this.capacity <= this.getMeasures().size()) {
+    public void collectMeasures(double currentTime) {
+        for (Sensor sensor : sensors) {
+            if (this.getMeasures().size() >= this.capacity) {
+                break;
+            }
+            this.getMeasures().add(sensor.measure(this.getPosition(), currentTime));
+        }
+
+        if (this.getMeasures().size() >= this.capacity) {
             this.rememberMovement();
             this.state = new AscendingState();
-        } else {
-            for (Sensor sensor : sensors) {
-                this.getMeasures().add(sensor.measure(this.getPosition(), dt));
-            }
         }
     }
 
@@ -91,7 +95,9 @@ public class Beacon extends BoardElement {
     }
 
     public void restoreMovement() {
-        setMovementStrategy(collectMovement);
+        if (collectMovement != null) {
+            setMovementStrategy(collectMovement);
+        }
     }
 
     public boolean atSurface() {
@@ -100,15 +106,37 @@ public class Beacon extends BoardElement {
 
     @Override
     public void move(double dt, Board board) {
-        MovementStrategy beaconMovementStrategy = this.getMovementStrategy();
-        if (beaconMovementStrategy == null)
-            throw new NullPointerException("No specific movement strategy for this tag.");
+        MovementStrategy movementStrategy = this.getMovementStrategy();
+        if (movementStrategy == null) {
+            throw new IllegalStateException("No specific movement strategy for this beacon.");
+        }
 
-        Position nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+        Position current = this.getPosition();
+        Position nextPosition = movementStrategy.nextPosition(current, dt, this.getSpeed());
 
         if (this.isPositionInvalid(nextPosition, board)) {
-            this.setSpeed(-this.getSpeed());
-            nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+            boolean xInvalid = nextPosition.getX() < 0 || nextPosition.getX() >= board.getWidth();
+            boolean yInvalid = nextPosition.getY() < 0 || nextPosition.getY() >= board.getHeight();
+
+            if (movementStrategy instanceof SinusoidalMovement) {
+                if (xInvalid) {
+                    this.setSpeed(-this.getSpeed());
+                }
+                double newX = xInvalid ? current.getX() + this.getSpeed() * dt : nextPosition.getX();
+                double clampedX = Math.max(0.0, Math.min(Math.nextDown((double) board.getWidth()), newX));
+                double clampedY = Math.max(0.0, Math.min(Math.nextDown((double) board.getHeight()), nextPosition.getY()));
+                nextPosition = new Position(clampedX, clampedY);
+            } else {
+                if (xInvalid || yInvalid) {
+                    this.setSpeed(-this.getSpeed());
+                    nextPosition = movementStrategy.nextPosition(current, dt, this.getSpeed());
+                }
+                if (this.isPositionInvalid(nextPosition, board)) {
+                    double clampedX = Math.max(0.0, Math.min(Math.nextDown((double) board.getWidth()), nextPosition.getX()));
+                    double clampedY = Math.max(0.0, Math.min(Math.nextDown((double) board.getHeight()), nextPosition.getY()));
+                    nextPosition = new Position(clampedX, clampedY);
+                }
+            }
         }
 
         this.setPosition(nextPosition);

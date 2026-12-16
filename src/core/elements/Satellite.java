@@ -4,7 +4,7 @@ import core.common.Position;
 import core.movements.MovementStrategy;
 
 public class Satellite extends BoardElement {
-    private Boolean isAvailable;
+    private boolean isAvailable;
     private final double communicationRange = 6.0;
 
     public Satellite(
@@ -12,18 +12,18 @@ public class Satellite extends BoardElement {
             Position position,
             MovementStrategy movementStrategy,
             double speed,
-            Boolean isAvailable
+            boolean isAvailable
     ) {
         super(label, position, movementStrategy, speed);
 
         this.isAvailable = isAvailable;
     }
 
-    public Boolean getAvailable() {
+    public boolean getAvailable() {
         return isAvailable;
     }
 
-    public void setAvailable(Boolean available) {
+    public void setAvailable(boolean available) {
         isAvailable = available;
     }
 
@@ -33,14 +33,18 @@ public class Satellite extends BoardElement {
 
     @Override
     public void move(double dt, Board board) {
-        MovementStrategy beaconMovementStrategy = this.getMovementStrategy();
-        if (beaconMovementStrategy == null)
-            throw new NullPointerException("No specific movement strategy for this tag.");
+        MovementStrategy movementStrategy = this.getMovementStrategy();
+        if (movementStrategy == null) {
+            throw new IllegalStateException("No specific movement strategy for this satellite.");
+        }
 
-        Position nextPosition = beaconMovementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
+        Position nextPosition = movementStrategy.nextPosition(this.getPosition(), dt, this.getSpeed());
 
         if (this.isPositionInvalid(nextPosition, board)) {
-            nextPosition = new Position(board.getWidth(), this.getPosition().getY());
+            double width = board.getWidth();
+            double wrappedX = ((nextPosition.getX() % width) + width) % width;
+            double clampedY = Math.max(0.0, Math.min(Math.nextDown((double) board.getHeight()), nextPosition.getY()));
+            nextPosition = new Position(wrappedX, clampedY);
         }
 
         this.setPosition(nextPosition);

@@ -22,6 +22,6 @@ public class OceanCurrentSensor extends Sensor {
         double speed = ThreadLocalRandom.current().nextDouble(0.1, 0.5);
         Direction direction = DIRECTIONS[index];
 
-        return new Measure(position, time, new CurrentValue(speed, direction));
+        return new Measure(position, time, new CurrentValue(speed, direction), getLabel());
     }
 }

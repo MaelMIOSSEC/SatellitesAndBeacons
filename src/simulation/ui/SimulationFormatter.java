@@ -42,7 +42,7 @@ public final class SimulationFormatter {
     }
 
     public static String formatMeasureCount(int count) {
-        return count + (count == 1 ? " mesure" : " mesures");
+        return count + (count <= 1 ? " mesure" : " mesures");
     }
 
     public static String formatMeasureValue(MeasureValue value) {

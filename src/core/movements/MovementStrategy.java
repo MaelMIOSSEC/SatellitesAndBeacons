@@ -13,6 +13,7 @@ public interface MovementStrategy {
      *
      * @param currentPosition the current position of the object
      * @param timeStep        the time step (in seconds) since the last position update
+     * @param speed           the movement speed (in units per second)
      * @return the new position of the object after applying the movement strategy
      */
     Position nextPosition(Position currentPosition, double timeStep, double speed);

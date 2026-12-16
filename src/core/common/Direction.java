@@ -1,7 +1,7 @@
 package core.common;
 
 /**
- * Directions cardinales possibles pour le déplacement du robot.
+ * Directions cardinales possibles.
  */
 public enum Direction {
     /** Nord, vers les coordonnées verticales croissantes. */

@@ -14,7 +14,7 @@ public class TurbiditySensor extends Sensor {
 
     @Override
     public Measure measure(Position position, double time) {
-        double temperature = ThreadLocalRandom.current().nextDouble(2.0, 15.0);
-        return new Measure(position, time, new ScalarValue(temperature, "NTU"));
+        double turbidity = ThreadLocalRandom.current().nextDouble(2.0, 15.0);
+        return new Measure(position, time, new ScalarValue(turbidity, "NTU"), getLabel());
     }
 }

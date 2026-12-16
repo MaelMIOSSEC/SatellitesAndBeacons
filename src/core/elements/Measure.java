@@ -4,17 +4,28 @@ import core.common.Position;
 
 public class Measure {
     private Position position;
-    private Double time;
+    private double time;
     private MeasureValue value;
+    private String sensorLabel;
 
     public Measure(
             Position position,
-            Double time,
+            double time,
             MeasureValue value
+    ) {
+        this(position, time, value, null);
+    }
+
+    public Measure(
+            Position position,
+            double time,
+            MeasureValue value,
+            String sensorLabel
     ) {
         this.position = position;
         this.time = time;
         this.value = value;
+        this.sensorLabel = sensorLabel;
     }
 
     public Position getPosition() {
@@ -25,11 +36,11 @@ public class Measure {
         this.position = position;
     }
 
-    public Double getTime() {
+    public double getTime() {
         return time;
     }
 
-    public void setTime(Double time) {
+    public void setTime(double time) {
         this.time = time;
     }
 
@@ -39,5 +50,13 @@ public class Measure {
 
     public void setValue(MeasureValue value) {
         this.value = value;
+    }
+
+    public String getSensorLabel() {
+        return sensorLabel;
+    }
+
+    public void setSensorLabel(String sensorLabel) {
+        this.sensorLabel = sensorLabel;
     }
 }

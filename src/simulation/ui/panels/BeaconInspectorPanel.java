@@ -244,7 +244,18 @@ public class BeaconInspectorPanel extends CardPanel {
         } else {
             Measure[] latestBySensor = new Measure[sensors.size()];
             for (int i = 0; i < measures.size(); i++) {
-                latestBySensor[i % sensors.size()] = measures.get(i);
+                Measure measure = measures.get(i);
+                String label = measure.getSensorLabel();
+                if (label != null) {
+                    for (int s = 0; s < sensors.size(); s++) {
+                        if (label.equals(sensors.get(s).getLabel())) {
+                            latestBySensor[s] = measure;
+                            break;
+                        }
+                    }
+                } else {
+                    latestBySensor[i % sensors.size()] = measure;
+                }
             }
             boolean firstReading = true;
             for (int i = 0; i < sensors.size(); i++) {

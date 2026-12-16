@@ -3,19 +3,19 @@ package core.values;
 import core.elements.MeasureValue;
 
 public class ScalarValue implements MeasureValue {
-    private Double value;
+    private double value;
     private String unit;
 
-    public ScalarValue(Double value, String unit) {
+    public ScalarValue(double value, String unit) {
         this.value = value;
         this.unit = unit;
     }
 
-    public Double getValue() {
+    public double getValue() {
         return value;
     }
 
-    public void setValue(Double value) {
+    public void setValue(double value) {
         this.value = value;
     }
 

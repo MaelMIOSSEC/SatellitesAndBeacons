@@ -2,12 +2,15 @@ package simulation.engine;
 
 import core.common.Position;
 import core.elements.Beacon;
+import core.elements.BeaconState;
 import core.elements.Board;
 import core.elements.BoardElement;
 import core.elements.Satellite;
 import core.exceptions.PositionInvalidException;
 import core.movements.StationaryMovement;
+import core.states.AscendingState;
 import core.states.CollectingState;
+import core.states.TopDownState;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -70,6 +73,7 @@ public class SimulationEngine {
             }
             for (Satellite satellite : satellites) {
                 satellite.move(dt, board);
+                recordTrailPoint(satellite);
             }
             elapsedSeconds = nextElapsed;
             for (SimulationListener listener : listeners) {
@@ -111,7 +115,12 @@ public class SimulationEngine {
     public int countMovingBeacons() {
         int count = 0;
         for (Beacon beacon : beacons) {
-            if (!(beacon.getMovementStrategy() instanceof StationaryMovement) && beacon.getSpeed() != 0.0) {
+            BeaconState state = beacon.getState();
+            if (state instanceof AscendingState || state instanceof TopDownState) {
+                count++;
+            } else if (state instanceof CollectingState
+                    && !(beacon.getMovementStrategy() instanceof StationaryMovement)
+                    && beacon.getSpeed() != 0.0) {
                 count++;
             }
         }
