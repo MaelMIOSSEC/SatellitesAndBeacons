@@ -142,6 +142,7 @@ public final class ScenarioFactory {
                 -DEFAULT_SATELLITE_SPEED,
                 true
         ));
+        Satellite.resetNextSatelliteNumber(result.size() + 1);
         return result;
     }
 

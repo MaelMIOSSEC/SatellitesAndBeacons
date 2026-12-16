@@ -4,9 +4,11 @@ import core.common.Direction;
 import core.common.Position;
 import core.elements.BeaconState;
 import core.elements.MeasureValue;
+import core.elements.Satellite;
 import core.movements.HorizontalMovement;
 import core.movements.MovementStrategy;
 import core.movements.SinusoidalMovement;
+import core.movements.StationaryMovement;
 import core.movements.VerticalMovement;
 import core.states.AscendingState;
 import core.states.CollectingState;
@@ -18,7 +20,7 @@ import core.values.ScalarValue;
 import java.util.Locale;
 
 /**
- * Formatting helpers translating domain objects into French display strings for the UI.
+ * Formatting helpers translating domain objects into concise French display strings for the UI.
  */
 public final class SimulationFormatter {
 
@@ -124,6 +126,25 @@ public final class SimulationFormatter {
     }
 
     /**
+     * Returns a concise one-word movement label suited for list rows and tooltips.
+     *
+     * @param strategy movement strategy
+     * @return short French movement name
+     */
+    public static String shortMovementName(MovementStrategy strategy) {
+        if (strategy instanceof HorizontalMovement) {
+            return "Horizontal";
+        }
+        if (strategy instanceof VerticalMovement) {
+            return "Vertical";
+        }
+        if (strategy instanceof SinusoidalMovement) {
+            return "Sinusoïdal";
+        }
+        return "Stationnaire";
+    }
+
+    /**
      * Returns a French display label describing the given {@link BeaconState}.
      *
      * @param state beacon lifecycle state
@@ -146,5 +167,37 @@ public final class SimulationFormatter {
             return "Redescente en profondeur";
         }
         return "Inactif";
+    }
+
+    /**
+     * Returns a compact state badge label suited for list items and legends.
+     *
+     * @param state beacon lifecycle state
+     * @return concise French state badge text
+     */
+    public static String shortStateName(BeaconState state) {
+        if (state instanceof CollectingState) {
+            return "Collecte";
+        }
+        if (state instanceof AscendingState) {
+            return "Remontée";
+        }
+        if (state instanceof TransmittingState transmitting) {
+            return transmitting.getTargetSatellite() != null ? "Transfert" : "Attente";
+        }
+        if (state instanceof TopDownState) {
+            return "Descente";
+        }
+        return "Inactif";
+    }
+
+    /**
+     * Indicates whether the given satellite is geostationary (uses {@link StationaryMovement}).
+     *
+     * @param satellite satellite to inspect
+     * @return {@code true} if the satellite is geostationary
+     */
+    public static boolean isGeostationary(Satellite satellite) {
+        return satellite != null && satellite.getMovementStrategy() instanceof StationaryMovement;
     }
 }

@@ -16,6 +16,7 @@ public abstract class BoardElement {
     private MovementStrategy movementStrategy;
     private double speed;
     private List<Measure> measures;
+    private int capacity;
 
     /**
      * Initializes a new board element.
@@ -25,7 +26,7 @@ public abstract class BoardElement {
      * @param movementStrategy strategy governing how the entity moves
      * @param speed            movement speed in board units per second
      */
-    public BoardElement(
+    protected BoardElement(
             String label,
             Position position,
             MovementStrategy movementStrategy,
@@ -36,6 +37,7 @@ public abstract class BoardElement {
         this.movementStrategy = movementStrategy;
         this.speed = speed;
         this.measures = new ArrayList<>();
+        this.capacity = 100;
     }
 
     /**
@@ -126,6 +128,24 @@ public abstract class BoardElement {
      */
     public void setMeasures(List<Measure> measures) {
         this.measures = measures;
+    }
+
+    /**
+     * Returns the maximum number of measurements the beacon can store before surfacing.
+     *
+     * @return memory capacity in number of measures
+     */
+    public int getCapacity() {
+        return capacity;
+    }
+
+    /**
+     * Updates the memory capacity of the beacon.
+     *
+     * @param capacity maximum number of stored measures
+     */
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
     }
 
     /**

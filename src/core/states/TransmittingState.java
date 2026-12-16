@@ -13,6 +13,11 @@ public class TransmittingState implements BeaconState {
     private Satellite targetSatellite;
     private double transferBuffer;
 
+    /**
+     * Returns the satellite currently locked for data transmission, or {@code null} while waiting.
+     *
+     * @return target satellite, or {@code null}
+     */
     public Satellite getTargetSatellite() {
         return targetSatellite;
     }
@@ -22,7 +27,7 @@ public class TransmittingState implements BeaconState {
         if (this.targetSatellite == null) {
             for (BoardElement boardElement : board.getBoardElements()) {
                 if (!(boardElement instanceof Satellite sat)) continue;
-                if (!sat.getAvailable()) continue;
+                if (!sat.canAcceptMeasures()) continue;
 
                 if (isInRange(beacon, sat)) {
                     this.targetSatellite = sat;
@@ -36,15 +41,14 @@ public class TransmittingState implements BeaconState {
             return;
         }
 
-        if (!isInRange(beacon, this.targetSatellite)) {
-            this.targetSatellite.setAvailable(true);
-            this.targetSatellite = null;
-            this.transferBuffer = 0;
+        if (!isInRange(beacon, this.targetSatellite) || this.targetSatellite.isFull()) {
+            releaseSatellite();
             return;
         }
 
         this.transferBuffer += TRANSFER_RATE * timeStep;
-        int toSend = Math.min((int) this.transferBuffer, beacon.getMeasures().size());
+        int remainingSatCapacity = Math.max(0, this.targetSatellite.getCapacity() - this.targetSatellite.getMeasures().size());
+        int toSend = Math.min((int) this.transferBuffer, Math.min(beacon.getMeasures().size(), remainingSatCapacity));
 
         if (toSend > 0) {
             for (int i = 0; i < toSend; i++) {
@@ -54,11 +58,17 @@ public class TransmittingState implements BeaconState {
         }
 
         if (beacon.getMeasures().isEmpty()) {
-            this.targetSatellite.setAvailable(true);
-            this.targetSatellite = null;
-            this.transferBuffer = 0;
+            releaseSatellite();
             beacon.setState(new TopDownState());
+        } else if (this.targetSatellite.isFull()) {
+            releaseSatellite();
         }
+    }
+
+    private void releaseSatellite() {
+        this.targetSatellite.setAvailable(true);
+        this.targetSatellite = null;
+        this.transferBuffer = 0;
     }
 
     private boolean isInRange(Beacon beacon, Satellite satellite) {

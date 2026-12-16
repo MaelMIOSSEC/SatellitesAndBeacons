@@ -14,11 +14,14 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.util.List;
 import java.util.Locale;
@@ -72,9 +75,14 @@ public final class MeasuresDialog {
 
         JScrollPane scrollPane = new JScrollPane(table);
         scrollPane.getViewport().setBackground(SimulationTheme.SURFACE);
-        scrollPane.setBorder(BorderFactory.createLineBorder(SimulationTheme.BORDER));
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
 
-        JPanel content = new JPanel(new BorderLayout(0, 10));
+        SimulationTheme.RoundedPanel tableCard = new SimulationTheme.RoundedPanel(
+                SimulationTheme.ITEM_RADIUS, SimulationTheme.SURFACE, SimulationTheme.BORDER, 6);
+        tableCard.setLayout(new BorderLayout());
+        tableCard.add(scrollPane, BorderLayout.CENTER);
+
+        JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setBackground(SimulationTheme.BACKGROUND);
         content.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         content.add(
@@ -85,13 +93,12 @@ public final class MeasuresDialog {
                         13, SimulationTheme.TEXT, true),
                 BorderLayout.NORTH
         );
-        content.add(scrollPane, BorderLayout.CENTER);
+        content.add(tableCard, BorderLayout.CENTER);
 
         JDialog dialog = new JDialog(owner, "Mesures — " + beacon.getLabel(), Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        JButton closeButton = new JButton("Fermer");
-        SimulationTheme.styleButton(closeButton, true);
+        JButton closeButton = new SimulationTheme.RoundedButton("Fermer", true);
         closeButton.addActionListener(event -> dialog.dispose());
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -100,7 +107,7 @@ public final class MeasuresDialog {
         content.add(footer, BorderLayout.SOUTH);
 
         dialog.setContentPane(content);
-        dialog.setSize(720, 400);
+        dialog.setSize(740, 420);
         dialog.setMinimumSize(new Dimension(560, 280));
         dialog.setLocationRelativeTo(owner);
         dialog.setVisible(true);
@@ -109,17 +116,36 @@ public final class MeasuresDialog {
     private static JTable createStyledTable(DefaultTableModel model) {
         JTable table = new JTable(model);
         table.setFillsViewportHeight(true);
-        table.setRowHeight(24);
+        table.setRowHeight(26);
         table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setBackground(SimulationTheme.SURFACE);
-        table.setForeground(SimulationTheme.TEXT);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(false);
         table.setGridColor(SimulationTheme.BORDER);
         table.setSelectionBackground(SimulationTheme.ROW_SELECTED_BG);
         table.setSelectionForeground(SimulationTheme.TEXT);
         table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setBackground(SimulationTheme.BACKGROUND);
-        table.getTableHeader().setForeground(SimulationTheme.TEXT);
+        table.getTableHeader().setFont(new Font(SimulationTheme.FONT_SANS, Font.BOLD, 11));
+        table.getTableHeader().setBackground(SimulationTheme.SURFACE_ALT);
+        table.getTableHeader().setForeground(SimulationTheme.TEXT_SECONDARY);
+
+        DefaultTableCellRenderer zebraRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(
+                    JTable tbl, Object value, boolean isSelected, boolean hasFocus, int row, int column
+            ) {
+                super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+                setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+                if (!isSelected) {
+                    setBackground(row % 2 == 0 ? SimulationTheme.SURFACE : SimulationTheme.SURFACE_ALT);
+                    setForeground(SimulationTheme.TEXT);
+                }
+                return this;
+            }
+        };
+        for (int col = 0; col < model.getColumnCount(); col++) {
+            table.getColumnModel().getColumn(col).setCellRenderer(zebraRenderer);
+        }
         return table;
     }
 }

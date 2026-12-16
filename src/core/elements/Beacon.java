@@ -20,7 +20,6 @@ import static core.common.Utils.SEA_LEVEL;
  */
 public class Beacon extends BoardElement {
     private BeaconState state;
-    private int capacity;
     private final double measureInterval;
     private double lastMeasureTime;
     private List<Sensor> sensors;
@@ -46,7 +45,6 @@ public class Beacon extends BoardElement {
         super(label, position, movementStrategy, speed);
 
         this.state = new CollectingState();
-        this.capacity = 100;
         this.measureInterval = 1.0;
         this.lastMeasureTime = 0.0;
         this.sensors = sensors;
@@ -68,24 +66,6 @@ public class Beacon extends BoardElement {
      */
     public void setState(BeaconState state) {
         this.state = state;
-    }
-
-    /**
-     * Returns the maximum number of measurements the beacon can store before surfacing.
-     *
-     * @return memory capacity in number of measures
-     */
-    public int getCapacity() {
-        return capacity;
-    }
-
-    /**
-     * Updates the memory capacity of the beacon.
-     *
-     * @param capacity maximum number of stored measures
-     */
-    public void setCapacity(int capacity) {
-        this.capacity = capacity;
     }
 
     /**
@@ -150,13 +130,13 @@ public class Beacon extends BoardElement {
      */
     public void collectMeasures(double currentTime) {
         for (Sensor sensor : sensors) {
-            if (this.getMeasures().size() >= this.capacity) {
+            if (this.getMeasures().size() >= this.getCapacity()) {
                 break;
             }
             this.getMeasures().add(sensor.measure(this.getPosition(), currentTime));
         }
 
-        if (this.getMeasures().size() >= this.capacity) {
+        if (this.getMeasures().size() >= this.getCapacity()) {
             this.rememberMovement();
             this.state = new AscendingState();
         }

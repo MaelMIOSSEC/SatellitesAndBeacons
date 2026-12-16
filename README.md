@@ -28,11 +28,11 @@ Application Java de simulation et de visualisation d'un réseau océanographique
 
 ### Moteur et visualisation Swing (`simulation`)
 - **Moteur découplé de l'interface (`SimulationEngine`)** : gestion du temps simulé, exécution des pas (`step(dt)`), enregistrement des traînées (balises et satellites), réinitialisation du scénario (`ScenarioFactory`) et notifications via `SimulationListener`.
-- **Interface graphique épurée (`BeaconDashboard`)** :
-  - **Carte 2D (`SimulationMapPanel`)** : ciel et orbites des satellites (avec traînées, portée de communication en surface et compteur de mesures reçues), zone océanique graduée en profondeur, balises sélectionnables à la souris avec traînées colorées, et **liseré pointillé** reliant la balise au satellite pendant chaque transfert de données ;
-  - **Inspecteur (`BeaconInspectorPanel`)** : liste cliquable des balises, état courant (dont le satellite cible lors d'une transmission), position, jauge mémoire (`X / 100`), capteurs embarqués et dernières valeurs ;
-  - **Tableau détaillé (`MeasuresDialog`)** : consultation triable de l'ensemble des mesures stockées dans la balise sélectionnée ;
-  - **Barre de contrôle (`ControlBarPanel`)** : lecture/pause, réinitialisation, réglage de la vitesse (`0,1×` à `3,0×`) et horloge de simulation.
+- **Interface graphique moderne et lisible (`BeaconDashboard`)** :
+  - **Carte 2D (`SimulationMapPanel`)** : ciel et orbites des satellites (icônes à panneaux solaires, voyant de disponibilité, distinction des satellites géostationnaires `GÉO`, cônes et marquages de portée en surface, compteur de mesures reçues), zone océanique graduée en profondeur, balises avec icône, mini-jauge mémoire et indicateurs d'état directs (chevrons de remontée/redescente, ondes radio en surface), faisceau animé `⇄ B-XX → SAT-XX` lors des transferts, légende intégrée et infobulles détaillées au survol ;
+  - **Inspecteur structuré (`BeaconInspectorPanel`)** : vue live de toutes les balises (mémoire + badge d'état coloré), fiche détaillée de la balise sélectionnée (état, déplacement, position, jauge mémoire, capteurs et dernières mesures), et synthèse temps réel des satellites (disponibilité, tag `GÉO`, mesures reçues) ;
+  - **Tableau détaillé (`MeasuresDialog`)** : consultation triable à lignes alternées de l'ensemble des mesures stockées dans la balise sélectionnée ;
+  - **Barre de contrôle (`ControlBarPanel`)** : lecture/pause, réinitialisation, réglage de la vitesse (`0,1×` à `3,0×`), badge de transferts actifs, horloge et statut de la simulation.
 
 ---
 
@@ -104,6 +104,11 @@ java -cp out/production/SatellitesAndBeacons simulation.BeaconDashboard
 2. Vérifier que le SDK du projet est en **Java 17+**.
 3. Exécuter la méthode `main` de `simulation.BeaconDashboard`.
 
+### Lancer les tests unitaires (JUnit 5)
+
+Les tests se trouvent dans `test/` (avec les dépendances JUnit 5 configurées dans `lib/` et `SatellitesAndBeacons.iml`) :
+- **Depuis IntelliJ IDEA** : clic droit sur le dossier `test/` → **Run 'All Tests'**.
+
 ### Générer la JavaDoc
 
 ```bash
@@ -119,5 +124,6 @@ La documentation HTML est alors disponible dans `docs/javadoc/index.html`.
 - [ ] **Évolutions du scénario** : ajout d'un satellite géostationnaire et vitesses orbitales variées dans le scénario par défaut.
 - [ ] **Langage de commandes** : représentation abstraite (AST), grammaire concrète (ex. ANTLR), interpréteur et scénarios d'exemple pour créer/modifier/configurer la simulation sans recompilation.
 - [ ] **Persistance et reprise** : sauvegarde et restauration complètes de l'état courant de la simulation (entités, états, mesures, horloge et paramètres internes des mouvements).
-- [ ] **Tests automatisés** : suite de tests unitaires et d'intégration couvrant le modèle, le langage de commandes et la persistance.
+- [x] **Tests unitaires (modèle & simulation)** : 37 tests JUnit 5 dans `test/` couvrant les déplacements, capteurs, balises, satellites (capacité et tour de la Terre), cycle d'états, moteur et formatage.
+- [ ] **Tests futurs** : tests dédiés au langage de commandes et à la persistance une fois implémentés.
 - [ ] **Documentation UML** : diagrammes de classes, d'états, de séquence et de cas d'utilisation détaillant les choix d'architecture.

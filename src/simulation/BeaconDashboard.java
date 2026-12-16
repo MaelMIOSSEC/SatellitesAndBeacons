@@ -2,6 +2,7 @@ package simulation;
 
 import core.elements.Beacon;
 import core.exceptions.PositionInvalidException;
+import core.states.TransmittingState;
 import simulation.engine.SimulationEngine;
 import simulation.engine.SimulationListener;
 import simulation.ui.SimulationTheme;
@@ -85,7 +86,7 @@ public class BeaconDashboard implements SimulationListener {
     private JFrame buildFrame() {
         JFrame window = new JFrame("Satellites et balises");
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        window.setMinimumSize(new Dimension(960, 620));
+        window.setMinimumSize(new Dimension(1020, 660));
 
         JPanel root = new JPanel(new BorderLayout(12, 12));
         root.setBackground(SimulationTheme.BACKGROUND);
@@ -95,7 +96,7 @@ public class BeaconDashboard implements SimulationListener {
         root.add(controlBarPanel, BorderLayout.SOUTH);
 
         window.setContentPane(root);
-        window.setSize(1160, 720);
+        window.setSize(1240, 760);
         window.setLocationRelativeTo(null);
         return window;
     }
@@ -124,7 +125,7 @@ public class BeaconDashboard implements SimulationListener {
             timer.start();
             running = true;
             controlBarPanel.setPlayButtonText("Pause");
-            controlBarPanel.setStatus("Active", SimulationTheme.ACCENT);
+            controlBarPanel.setStatus("Active", SimulationTheme.STATE_COLLECTING);
         }
     }
 
@@ -166,9 +167,21 @@ public class BeaconDashboard implements SimulationListener {
         return beacons.isEmpty() ? null : beacons.get(0);
     }
 
+    private int countActiveTransfers() {
+        int count = 0;
+        for (Beacon beacon : engine.getBeacons()) {
+            if (beacon.getState() instanceof TransmittingState tx && tx.getTargetSatellite() != null) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private void refreshAllViews() {
         inspectorPanel.refreshBeaconList(engine.getBeacons(), selectedBeacon, this::colorForBeacon);
+        inspectorPanel.refreshSatelliteList(engine.getSatellites());
         inspectorPanel.updateSelectedBeacon(selectedBeacon, colorForBeacon(selectedBeacon));
+        controlBarPanel.setActiveTransfers(countActiveTransfers());
         controlBarPanel.setElapsedSeconds(engine.getElapsedSeconds());
         mapPanel.repaint();
     }
@@ -176,6 +189,8 @@ public class BeaconDashboard implements SimulationListener {
     @Override
     public void onSimulationStepped() {
         controlBarPanel.setElapsedSeconds(engine.getElapsedSeconds());
+        controlBarPanel.setActiveTransfers(countActiveTransfers());
+        inspectorPanel.updateLiveIndicators(engine.getBeacons(), engine.getSatellites());
         inspectorPanel.updateSelectedBeacon(selectedBeacon, colorForBeacon(selectedBeacon));
         mapPanel.repaint();
     }
@@ -194,7 +209,7 @@ public class BeaconDashboard implements SimulationListener {
         timer.stop();
         running = false;
         controlBarPanel.setPlayButtonText("Reprendre");
-        controlBarPanel.setStatus("Limite du plateau atteinte", SimulationTheme.TRANSMIT);
+        controlBarPanel.setStatus("Limite atteinte", SimulationTheme.STATE_WAITING);
         mapPanel.repaint();
     }
 
