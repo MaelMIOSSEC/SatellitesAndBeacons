@@ -13,7 +13,6 @@ public class Satellite extends BoardElement {
     private static final AtomicInteger NEXT_SATELLITE_NUMBER = new AtomicInteger(6);
 
     private boolean isAvailable;
-    private final double communicationRange = 6.0;
 
     /**
      * Creates a new satellite.
@@ -78,7 +77,7 @@ public class Satellite extends BoardElement {
      * @return communication range in board units
      */
     public double getCommunicationRange() {
-        return communicationRange;
+        return 6.0;
     }
 
     /**

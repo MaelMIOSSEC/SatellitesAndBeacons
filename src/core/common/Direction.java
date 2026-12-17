@@ -11,5 +11,5 @@ public enum Direction {
     /** Est, vers les coordonnées horizontales croissantes. */
     EAST,
     /** Ouest, vers les coordonnées horizontales décroissantes. */
-    WEST;
+    WEST
 }
