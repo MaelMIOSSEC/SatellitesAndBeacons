@@ -4,6 +4,7 @@ import core.common.Position;
 import core.elements.Beacon;
 import core.elements.BeaconState;
 import core.elements.Board;
+import core.events.CollectingStateChangedEvent;
 
 /**
  * Operational state in which a {@link Beacon} descends vertically back to the depth memorized
@@ -19,6 +20,7 @@ public class TopDownState implements BeaconState {
         if (lastPosition == null) {
             beacon.restoreMovement();
             beacon.setState(new CollectingState());
+            board.getEventHandler().send(new CollectingStateChangedEvent(beacon));
             return;
         }
 
@@ -29,6 +31,7 @@ public class TopDownState implements BeaconState {
         if (nextY >= targetY) {
             beacon.restoreMovement();
             beacon.setState(new CollectingState());
+            board.getEventHandler().send(new CollectingStateChangedEvent(beacon));
         }
     }
 }

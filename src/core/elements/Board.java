@@ -1,5 +1,7 @@
 package core.elements;
 
+import core.eventHandler.EventHandler;
+
 import java.util.List;
 
 /**
@@ -11,6 +13,7 @@ public class Board {
     private int height;
     private List<BoardElement> boardElements;
     private List<Field> fields;
+    private EventHandler eventHandler;
 
     /**
      * Creates a new simulation board.
@@ -30,6 +33,7 @@ public class Board {
         this.height = height;
         this.boardElements = boardElements;
         this.fields = fields;
+        this.eventHandler = new EventHandler();
     }
 
     /**
@@ -102,5 +106,23 @@ public class Board {
      */
     public void setFields(List<Field> fields) {
         this.fields = fields;
+    }
+
+    /**
+     * Returns the event handler used by domain elements on this board.
+     *
+     * @return the board's event handler
+     */
+    public EventHandler getEventHandler() {
+        return eventHandler;
+    }
+
+    /**
+     * Replaces the event handler associated with this board.
+     *
+     * @param eventHandler new event handler
+     */
+    public void setEventHandler(EventHandler eventHandler) {
+        this.eventHandler = eventHandler;
     }
 }

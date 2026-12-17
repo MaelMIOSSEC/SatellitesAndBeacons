@@ -6,6 +6,10 @@ import core.elements.BeaconState;
 import core.elements.Board;
 import core.elements.BoardElement;
 import core.elements.Satellite;
+import core.eventHandler.EventHandler;
+import core.events.PositionInvalidEvent;
+import core.events.SimulationResetEvent;
+import core.events.SimulationSteppedEvent;
 import core.exceptions.PositionInvalidException;
 import core.movements.StationaryMovement;
 import core.states.AscendingState;
@@ -13,7 +17,6 @@ import core.states.CollectingState;
 import core.states.TopDownState;
 
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * UI-independent simulation engine managing the {@link Board}, entities, simulation clock,
@@ -24,8 +27,8 @@ public class SimulationEngine {
     private static final int RANDOM_DIRECTION_FLIP_BOUND = 300;
 
     private final Random random;
-    private final List<SimulationListener> listeners = new CopyOnWriteArrayList<>();
     private final Map<BoardElement, List<Position>> trails = new IdentityHashMap<>();
+    private final EventHandler eventHandler = new EventHandler();
 
     private Board board;
     private List<Beacon> beacons;
@@ -50,23 +53,12 @@ public class SimulationEngine {
     }
 
     /**
-     * Registers a listener to receive simulation lifecycle notifications.
+     * Returns the event handler dispatching simulation and domain events.
      *
-     * @param listener listener to add (ignored if {@code null})
+     * @return the simulation event handler
      */
-    public void addListener(SimulationListener listener) {
-        if (listener != null) {
-            listeners.add(listener);
-        }
-    }
-
-    /**
-     * Unregisters a previously added listener.
-     *
-     * @param listener listener to remove
-     */
-    public void removeListener(SimulationListener listener) {
-        listeners.remove(listener);
+    public EventHandler getEventHandler() {
+        return this.eventHandler;
     }
 
     /**
@@ -94,13 +86,9 @@ public class SimulationEngine {
                 recordTrailPoint(satellite);
             }
             elapsedSeconds = nextElapsed;
-            for (SimulationListener listener : listeners) {
-                listener.onSimulationStepped();
-            }
+            eventHandler.send(new SimulationSteppedEvent(this, elapsedSeconds));
         } catch (PositionInvalidException exception) {
-            for (SimulationListener listener : listeners) {
-                listener.onPositionInvalid(exception);
-            }
+            eventHandler.send(new PositionInvalidEvent(this, exception));
         }
     }
 
@@ -109,9 +97,7 @@ public class SimulationEngine {
      */
     public void reset() {
         loadScenario(ScenarioFactory.createDefaultScenario(random));
-        for (SimulationListener listener : listeners) {
-            listener.onSimulationReset();
-        }
+        eventHandler.send(new SimulationResetEvent(this));
     }
 
     /**
@@ -194,6 +180,8 @@ public class SimulationEngine {
         for (Satellite satellite : satellites) {
             initTrail(satellite);
         }
+
+        this.board.setEventHandler(this.eventHandler);
     }
 
     private void initTrail(BoardElement element) {

@@ -27,7 +27,7 @@ Application Java de simulation et de visualisation d'un réseau océanographique
   - `OceanCurrentSensor` → `CurrentValue` (vitesse en `m/s` et direction cardinale `Direction`).
 
 ### Moteur et visualisation Swing (`simulation`)
-- **Moteur découplé de l'interface (`SimulationEngine`)** : gestion du temps simulé, exécution des pas (`step(dt)`), enregistrement des traînées (balises et satellites), réinitialisation du scénario (`ScenarioFactory`) et notifications via `SimulationListener`.
+- **Moteur découplé de l'interface (`SimulationEngine`)** : gestion du temps simulé, exécution des pas (`step(dt)`), enregistrement des traînées (balises et satellites), réinitialisation du scénario (`ScenarioFactory`) et diffusion d'événements via `EventHandler` / `SatellitesAndBeaconsListener`.
 - **Interface graphique moderne et lisible (`BeaconDashboard`)** :
   - **Carte 2D (`SimulationMapPanel`)** : ciel et orbites des satellites (icônes à panneaux solaires, voyant de disponibilité, distinction des satellites géostationnaires `GÉO`, cônes et marquages de portée en surface, compteur de mesures reçues), zone océanique graduée en profondeur, balises avec icône, mini-jauge mémoire et indicateurs d'état directs (chevrons de remontée/redescente, ondes radio en surface), faisceau animé `⇄ B-XX → SAT-XX` lors des transferts, légende intégrée et infobulles détaillées au survol ;
   - **Inspecteur structuré (`BeaconInspectorPanel`)** : vue live de toutes les balises (mémoire + badge d'état coloré), fiche détaillée de la balise sélectionnée (état, déplacement, position, jauge mémoire, capteurs et dernières mesures), et synthèse temps réel des satellites (disponibilité, tag `GÉO`, mesures reçues) ;
@@ -55,7 +55,7 @@ src/
 │   └── interfaces/      # SatellitesAndBeaconsListener
 └── simulation/
     ├── BeaconDashboard.java   # Point d'entrée Swing
-    ├── engine/                # SimulationEngine, ScenarioFactory, SimulationListener
+    ├── engine/                # SimulationEngine, ScenarioFactory
     └── ui/
         ├── SimulationTheme.java
         ├── SimulationFormatter.java
@@ -79,7 +79,7 @@ stateDiagram-v2
 ```
 
 - **Extensibilité des instruments (`Sensor` / `MeasureValue`)** : introduire un nouveau capteur ou un nouveau type de grandeur physique revient à ajouter une sous-classe de `Sensor` et/ou une implémentation de `MeasureValue`, sans modifier la boucle de collecte.
-- **Patron Observer (`SimulationListener`)** : `SimulationEngine` notifie la vue à chaque pas ou réinitialisation sans connaître `BeaconDashboard`.
+- **Patron Observer / Bus d'événements (`EventHandler`, `AbstractEvent`, `SatellitesAndBeaconsListener`)** : le modèle (`core`) et `SimulationEngine` diffusent des événements typés (transitions d'état des balises, transferts de données, pas et réinitialisation de simulation) auxquels `BeaconDashboard` s'abonne sans couplage inverse.
 - **Factory (`ScenarioFactory`)** : centralise la création du scénario par défaut (5 balises hétérogènes et 4 satellites sur des orbites espacées).
 
 ---

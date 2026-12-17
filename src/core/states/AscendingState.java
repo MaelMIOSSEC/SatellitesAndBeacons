@@ -4,6 +4,7 @@ import core.common.Position;
 import core.elements.Beacon;
 import core.elements.BeaconState;
 import core.elements.Board;
+import core.events.TransmittingStateChangedEvent;
 
 import static core.common.Utils.SEA_LEVEL;
 
@@ -22,6 +23,7 @@ public class AscendingState implements BeaconState {
 
         if (beacon.atSurface()) {
             beacon.setState(new TransmittingState());
+            board.getEventHandler().send(new TransmittingStateChangedEvent(beacon));
         }
     }
 }

@@ -13,7 +13,7 @@ public abstract class AbstractEvent extends EventObject {
      *
      * @param source object that emitted the event
      */
-    public AbstractEvent(Object source) {
+    protected AbstractEvent(Object source) {
         super(source);
     }
 

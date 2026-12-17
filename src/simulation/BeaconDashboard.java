@@ -1,10 +1,13 @@
 package simulation;
 
 import core.elements.Beacon;
-import core.exceptions.PositionInvalidException;
+import core.eventHandler.EventHandler;
+import core.events.PositionInvalidEvent;
+import core.events.SimulationResetEvent;
+import core.events.SimulationSteppedEvent;
+import core.interfaces.SatellitesAndBeaconsListener;
 import core.states.TransmittingState;
 import simulation.engine.SimulationEngine;
-import simulation.engine.SimulationListener;
 import simulation.ui.SimulationTheme;
 import simulation.ui.dialogs.MeasuresDialog;
 import simulation.ui.panels.BeaconInspectorPanel;
@@ -26,7 +29,7 @@ import java.util.Map;
 /**
  * Main application window coordinating the {@link SimulationEngine} and the Swing dashboard panels.
  */
-public class BeaconDashboard implements SimulationListener {
+public class BeaconDashboard implements SatellitesAndBeaconsListener {
     private static final int FRAME_DELAY_MS = 60;
     private static final double BASE_TIME_STEP_SECONDS = 0.06;
 
@@ -56,7 +59,11 @@ public class BeaconDashboard implements SimulationListener {
      */
     public BeaconDashboard(SimulationEngine engine) {
         this.engine = engine;
-        this.engine.addListener(this);
+
+        EventHandler bus = this.engine.getEventHandler();
+        bus.registerListener(SimulationSteppedEvent.class, this);
+        bus.registerListener(SimulationResetEvent.class, this);
+        bus.registerListener(PositionInvalidEvent.class, this);
 
         assignBeaconColors();
         this.selectedBeacon = firstBeaconOrNull();
@@ -187,8 +194,8 @@ public class BeaconDashboard implements SimulationListener {
     }
 
     @Override
-    public void onSimulationStepped() {
-        controlBarPanel.setElapsedSeconds(engine.getElapsedSeconds());
+    public void simulationStepped(SimulationSteppedEvent event) {
+        controlBarPanel.setElapsedSeconds(event.getElapsedSeconds());
         controlBarPanel.setActiveTransfers(countActiveTransfers());
         inspectorPanel.updateLiveIndicators(engine.getBeacons(), engine.getSatellites());
         inspectorPanel.updateSelectedBeacon(selectedBeacon, colorForBeacon(selectedBeacon));
@@ -196,7 +203,7 @@ public class BeaconDashboard implements SimulationListener {
     }
 
     @Override
-    public void onSimulationReset() {
+    public void simulationReset(SimulationResetEvent event) {
         assignBeaconColors();
         selectedBeacon = firstBeaconOrNull();
         controlBarPanel.setPlayButtonText("Démarrer");
@@ -205,7 +212,7 @@ public class BeaconDashboard implements SimulationListener {
     }
 
     @Override
-    public void onPositionInvalid(PositionInvalidException exception) {
+    public void positionInvalid(PositionInvalidEvent event) {
         timer.stop();
         running = false;
         controlBarPanel.setPlayButtonText("Reprendre");

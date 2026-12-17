@@ -2,6 +2,9 @@ package simulation.engine;
 
 import core.elements.Beacon;
 import core.elements.Satellite;
+import core.events.SimulationResetEvent;
+import core.events.SimulationSteppedEvent;
+import core.interfaces.SatellitesAndBeaconsListener;
 import core.movements.StationaryMovement;
 import core.states.AscendingState;
 import core.states.CollectingState;
@@ -36,13 +39,13 @@ class SimulationEngineTest {
     void stepAdvancesClockRecordsBeaconAndSatelliteTrailsAndNotifiesListeners() {
         SimulationEngine engine = new SimulationEngine(new Random(123L));
         AtomicInteger stepCount = new AtomicInteger();
-        SimulationListener listener = new SimulationListener() {
+        SatellitesAndBeaconsListener listener = new SatellitesAndBeaconsListener() {
             @Override
-            public void onSimulationStepped() {
+            public void simulationStepped(SimulationSteppedEvent event) {
                 stepCount.incrementAndGet();
             }
         };
-        engine.addListener(listener);
+        engine.getEventHandler().registerListener(SimulationSteppedEvent.class, listener);
 
         engine.step(0.0); // ignored
         engine.step(-1.0); // ignored
@@ -61,7 +64,7 @@ class SimulationEngineTest {
             assertEquals(11, engine.getTrail(sat).size());
         }
 
-        engine.removeListener(listener);
+        engine.getEventHandler().unregisterListener(SimulationSteppedEvent.class, listener);
         engine.step(0.1);
         assertEquals(10, stepCount.get());
     }
@@ -96,9 +99,9 @@ class SimulationEngineTest {
     void resetRestoresInitialClockStateAndNotifiesListeners() {
         SimulationEngine engine = new SimulationEngine(new Random(7L));
         AtomicInteger resetCount = new AtomicInteger();
-        engine.addListener(new SimulationListener() {
+        engine.getEventHandler().registerListener(SimulationResetEvent.class, new SatellitesAndBeaconsListener() {
             @Override
-            public void onSimulationReset() {
+            public void simulationReset(SimulationResetEvent event) {
                 resetCount.incrementAndGet();
             }
         });
@@ -112,6 +115,8 @@ class SimulationEngineTest {
 
         assertEquals(1, resetCount.get());
         assertEquals(0.0, engine.getElapsedSeconds(), 1e-9);
+        assertSame(engine.getEventHandler(), engine.getBoard().getEventHandler(),
+                "Board must keep using engine's persistent EventHandler after reset");
         assertEquals(5, engine.getBeacons().size());
         assertEquals(5, engine.getSatellites().size());
         for (Beacon beacon : engine.getBeacons()) {

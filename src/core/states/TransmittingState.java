@@ -1,6 +1,8 @@
 package core.states;
 
 import core.elements.*;
+import core.events.DataTransferredEvent;
+import core.events.TopDownStateChangedEvent;
 
 /**
  * Operational state in which a surfaced {@link Beacon} waits for an available {@link Satellite}
@@ -55,11 +57,13 @@ public class TransmittingState implements BeaconState {
                 this.targetSatellite.getMeasures().add(beacon.getMeasures().remove(0));
             }
             this.transferBuffer -= toSend;
+            board.getEventHandler().send(new DataTransferredEvent(beacon, this.targetSatellite, toSend));
         }
 
         if (beacon.getMeasures().isEmpty()) {
             releaseSatellite();
             beacon.setState(new TopDownState());
+            board.getEventHandler().send(new TopDownStateChangedEvent(beacon));
         } else if (this.targetSatellite.isFull()) {
             releaseSatellite();
         }

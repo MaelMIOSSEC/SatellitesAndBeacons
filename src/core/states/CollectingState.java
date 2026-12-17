@@ -3,6 +3,7 @@ package core.states;
 import core.elements.Beacon;
 import core.elements.BeaconState;
 import core.elements.Board;
+import core.events.AscendingStateChangedEvent;
 
 /**
  * Operational state in which a {@link Beacon} moves according to its configured strategy
@@ -15,6 +16,9 @@ public class CollectingState implements BeaconState {
         if (nextElapsed - beacon.getLastMeasureTime() >= beacon.getMeasureInterval()) {
             beacon.collectMeasures(nextElapsed);
             beacon.setLastMeasureTime(nextElapsed);
+            if (beacon.getState() instanceof AscendingState) {
+                board.getEventHandler().send(new AscendingStateChangedEvent(beacon));
+            }
         }
     }
 }
